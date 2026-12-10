@@ -1,0 +1,60 @@
+# GTSRB Dataset Configuration for YOLO
+
+# Path to the dataset root directory. This path is relative to your project root.
+path: ./data/processed/gtsrb_yolo_split
+
+# Train/val image directory paths (these are relative to the 'path' defined above)
+train: images/train
+val: images/val
+
+# --- Class information ---
+
+# Number of classes
+nc: 43
+
+# Class names in order of their ClassID (0, 1, 2, ...)
+# This list is crucial for the model to map its output index to a human-readable name.
+names:
+  - 'Speed limit (20km/h)'
+  - 'Speed limit (30km/h)'
+  - 'Speed limit (50km/h)'
+  - 'Speed limit (60km/h)'
+  - 'Speed limit (70km/h)'
+  - 'Speed limit (80km/h)'
+  - 'End of speed limit (80km/h)'
+  - 'Speed limit (100km/h)'
+  - 'Speed limit (120km/h)'
+  - 'No passing'
+  - 'No passing for vehicles over 3.5 metric tons'
+  - 'Right-of-way at the next intersection'
+  - 'Priority road'
+  - 'Yield'
+  - 'Stop'
+  - 'No vehicles'
+  - 'Vehicles over 3.5 metric tons prohibited'
+  - 'No entry'
+  - 'General caution'
+  - 'Dangerous curve to the left'
+  - 'Dangerous curve to the right'
+  - 'Double curve'
+  - 'Bumpy road'
+  - 'Slippery road'
+  - 'Road narrows on the right'
+  - 'Road work'
+  - 'Traffic signals'
+  - 'Pedestrians'
+  - 'Children crossing'
+  - 'Bicycles crossing'
+  - 'Beware of ice/snow'
+  - 'Wild animals crossing'
+  - 'End of all speed and passing limits'
+  - 'Turn right ahead'
+  - 'Turn left ahead'
+  - 'Ahead only'
+  - 'Go straight or right'
+  - 'Go straight or left'
+  - 'Keep right'
+  - 'Keep left'
+  - 'Roundabout mandatory'
+  - 'End of no passing'
+  - 'End of no passing by vehicles over 3.5 metric tons'

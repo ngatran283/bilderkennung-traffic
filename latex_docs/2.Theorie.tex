@@ -1,0 +1,123 @@
+\section{Theoretische Grundlagen}
+\label{sec:grundlagen}
+
+Dieses Kapitel stellt die Grundlagen vor, die für das Verständnis der Arbeit notwendig
+sind. Zunächst werden der Aufbau und das Training von Convolutional Neural Networks
+beschrieben. Anschließend wird das Verfahren YOLO zur Objekterkennung vorgestellt.
+Abschließend werden die verwendeten Bewertungsmetriken erläutert.
+
+% =====================================================================
+\subsection{Convolutional Neural Networks}
+\label{sec:grundlagen-cnn}
+
+Convolutional Neural Networks (CNNs) sind neuronale Netze, die speziell für die
+Verarbeitung von Bildern entwickelt wurden~\cite{lecun1998, goodfellow2016}. Ihre
+Grundidee ist, Merkmale schrittweise von einfach zu komplex zu lernen: Frühe Schichten
+erkennen Kanten und Ecken, spätere Schichten kombinieren diese zu Formen und
+schließlich zu ganzen Objekten. Ein CNN besteht typischerweise aus folgenden Bausteinen.
+
+\paragraph{Faltungsschicht.} Eine Faltungsschicht (\textit{Convolution}) schiebt kleine
+Filter, zum Beispiel der Größe $3 \times 3$, über das Bild. An jeder Position wird eine
+gewichtete Summe der darunterliegenden Pixel berechnet. Jeder Filter reagiert auf ein
+bestimmtes Muster, etwa eine senkrechte Kante. Das Ergebnis ist eine Merkmalskarte
+(\textit{Feature Map}). Da derselbe Filter auf das gesamte Bild angewendet wird, benötigt
+eine Faltungsschicht deutlich weniger Parameter als eine vollständig verbundene Schicht.
+
+\paragraph{Aktivierungsfunktion.} Nach jeder Faltung wird eine nichtlineare
+Aktivierungsfunktion angewendet. Üblich ist die \textit{Rectified Linear Unit} (ReLU):
+\begin{equation}
+  \mathrm{ReLU}(z) = \max(0, z).
+\end{equation}
+Negative Werte werden auf null gesetzt, positive bleiben unverändert. ReLU ist einfach
+zu berechnen und vermeidet, dass die Gradienten in tiefen Netzen zu klein werden.
+
+\paragraph{Pooling.} Eine Pooling-Schicht verkleinert die Merkmalskarten. Beim
+Max-Pooling mit einem Fenster der Größe $2 \times 2$ wird aus jeweils vier benachbarten
+Werten nur der größte übernommen. Dadurch halbieren sich Höhe und Breite. Das senkt den
+Rechenaufwand und macht das Netz unempfindlicher gegenüber kleinen Verschiebungen.
+
+\paragraph{Vollständig verbundene Schichten und Softmax.} Am Ende werden die
+Merkmalskarten in einen Vektor umgewandelt (\textit{Flatten}) und von vollständig
+verbundenen Schichten (\textit{Dense}) verarbeitet. Die letzte Schicht besitzt ein Neuron
+pro Klasse. Die Softmax-Funktion wandelt deren Ausgaben $z_k$ in Wahrscheinlichkeiten um:
+\begin{equation}
+  \hat{y}_k = \frac{e^{z_k}}{\sum_{j=1}^{K} e^{z_j}}, \qquad k = 1, \dots, K.
+\end{equation}
+Alle Werte liegen zwischen 0 und 1 und ergeben zusammen 1. Die Klasse mit der höchsten
+Wahrscheinlichkeit ist die Vorhersage des Modells.
+
+% =====================================================================
+\subsection{Training neuronaler Netze}
+\label{sec:grundlagen-training}
+
+\paragraph{Verlustfunktion.} Beim Training lernt das Netz seine Gewichte aus Beispielen.
+Eine Verlustfunktion misst, wie stark die Vorhersage von der richtigen Klasse abweicht.
+Für Klassifikationsaufgaben wird die Kreuzentropie (\textit{Cross-Entropy}) verwendet.
+Ist $y$ die richtige Klasse und $\hat{y}_y$ die vom Modell dafür vorhergesagte
+Wahrscheinlichkeit, so gilt:
+\begin{equation}
+  L = -\log\left(\hat{y}_y\right).
+\end{equation}
+Der Verlust ist klein, wenn das Modell der richtigen Klasse eine hohe Wahrscheinlichkeit
+gibt, und sehr groß, wenn es sich sicher, aber falsch entscheidet.
+
+\paragraph{Gradientenabstieg und Backpropagation.} Um den Verlust zu verringern, werden
+die Gewichte $w$ schrittweise in die Richtung angepasst, in der der Verlust am stärksten
+abnimmt:
+\begin{equation}
+  w \leftarrow w - \eta \cdot \frac{\partial L}{\partial w}.
+\end{equation}
+Dabei ist $\eta$ die Lernrate. Die benötigten Ableitungen werden mit dem
+Backpropagation-Verfahren effizient berechnet, indem der Fehler von der Ausgabe
+schichtweise zurück zum Eingang propagiert wird~\cite{goodfellow2016}. In der Praxis
+werden die Gewichte nicht nach jedem Bild, sondern nach einer kleinen Gruppe von Bildern
+(\textit{Batch}) angepasst. Ein vollständiger Durchlauf durch alle Trainingsdaten heißt
+\textit{Epoche}. Das Verfahren Adam erweitert den Gradientenabstieg, indem es die
+Lernrate für jedes Gewicht automatisch anpasst~\cite{kingma2015}.
+
+\paragraph{Überanpassung und Regularisierung.} Ein Modell mit vielen Parametern kann die
+Trainingsdaten auswendig lernen, statt allgemeine Muster zu erkennen. Es erzielt dann
+auf den Trainingsdaten gute, auf neuen Daten jedoch schlechte Ergebnisse
+(\textit{Überanpassung}). Um das zu erkennen, wird ein Teil der Daten als
+Validierungsset zurückgehalten. Zwei Verfahren wirken der Überanpassung entgegen:
+\begin{itemize}
+  \item \textbf{Dropout} deaktiviert während des Trainings zufällig einen Anteil der
+        Neuronen einer Schicht. Das Netz kann sich dadurch nicht auf einzelne Neuronen
+        verlassen und lernt robustere Merkmale~\cite{srivastava2014}.
+  \item \textbf{Data Augmentation} erzeugt aus den vorhandenen Bildern zufällig
+        veränderte Varianten, etwa durch Drehen, Verschieben oder Aufhellen. Dadurch
+        wird die Vielfalt der Trainingsdaten künstlich erhöht~\cite{shorten2019}.
+\end{itemize}
+
+% =====================================================================
+\subsection{Objekterkennung mit YOLO}
+\label{sec:grundlagen-yolo}
+
+% =====================================================================
+\subsection{Bewertungsmetriken}
+\label{sec:grundlagen-metriken}
+
+\paragraph{Klassifikation.} Die \textit{Accuracy} gibt den Anteil korrekt
+klassifizierter Bilder an. Bei unausgewogenen Daten ist sie nur bedingt aussagekräftig,
+da große Klassen den Wert dominieren. Genauer ist eine Betrachtung pro Klasse. Für eine
+Klasse bezeichnen $TP$ die korrekt erkannten Bilder, $FP$ die fälschlich dieser Klasse
+zugeordneten und $FN$ die übersehenen Bilder. Daraus ergeben sich:
+\begin{equation}
+  \text{Precision} = \frac{TP}{TP + FP}, \qquad
+  \text{Recall} = \frac{TP}{TP + FN}, \qquad
+  F_1 = 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}.
+\end{equation}
+Der \textit{Macro-F1-Score} ist der Mittelwert der $F_1$-Werte aller $K$ Klassen. Jede
+Klasse geht dabei gleich stark ein, unabhängig von ihrer Größe. Eine
+\textit{Confusion Matrix} zeigt zusätzlich, welche Klassen miteinander verwechselt werden.
+
+\paragraph{Objekterkennung.} Ob ein vorhergesagter Begrenzungsrahmen $A$ zum tatsächlichen
+Rahmen $B$ passt, misst die \textit{Intersection over Union} (IoU):
+\begin{equation}
+  \mathrm{IoU} = \frac{|A \cap B|}{|A \cup B|}.
+\end{equation}
+Eine Erkennung gilt üblicherweise als korrekt, wenn die Klasse stimmt und
+$\mathrm{IoU} \geq 0{,}5$ ist. Für jede Klasse wird aus Precision und Recall bei
+verschiedenen Konfidenzschwellen die \textit{Average Precision} (AP) berechnet. Der
+Mittelwert über alle Klassen ist die \textit{mean Average Precision}
+(mAP@0.5)~\cite{everingham2010}.

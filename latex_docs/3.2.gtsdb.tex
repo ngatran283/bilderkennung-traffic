@@ -1,0 +1,35 @@
+\subsection{GTSDB -- German Traffic Sign Detection Benchmark}
+\label{sec:gtsdb}
+
+Für das Training des YOLO-Detektors wird der \textit{German Traffic Sign Detection Benchmark}
+(GTSDB) verwendet~\cite{houben2013}. Im Gegensatz zum GTSRB enthält der GTSDB keine
+vorgeschnittenen Einzelbilder, sondern vollständige Straßenszenen, in denen Verkehrszeichen
+als kleine Objekte innerhalb eines größeren Bildausschnitts vorkommen. Damit eignet er sich
+direkt für die Aufgabe der Objekterkennung.
+
+Der Datensatz umfasst \num{900} Bilder der Auflösung $1360 \times 800$ Pixel, die in ein
+Trainingsset mit \num{600} und ein Testset mit \num{300} Bildern aufgeteilt sind. Die
+Annotationen liegen als \texttt{gt.txt} vor und enthalten je Zeile den Bildpfad, die
+Pixelkoordinaten der Bounding Box sowie die Klassen-ID. Tabelle~\ref{tab:gtsdb-annotation}
+zeigt den Aufbau.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Aufbau der GTSDB-Annotation (\texttt{gt.txt})}
+  \label{tab:gtsdb-annotation}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Feld} & \textbf{Bedeutung} \\
+    \midrule
+    \texttt{Filename}   & Dateiname des Bildes \\
+    \texttt{X1, Y1}     & Obere linke Ecke der Bounding Box (Pixel) \\
+    \texttt{X2, Y2}     & Untere rechte Ecke der Bounding Box (Pixel) \\
+    \texttt{ClassId}    & Klassen-ID (0--42, identisch mit GTSRB) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Da der GTSDB dieselben 43 Klassen wie der GTSRB verwendet, können beide Datensätze
+nahtlos in der zweistufigen Pipeline kombiniert werden: Der GTSDB trainiert den Detektor,
+der die Position eines Zeichens im Bild bestimmt, während der GTSRB den Klassifikator
+trainiert, der den zugeschnittenen Bereich einer Klasse zuordnet.

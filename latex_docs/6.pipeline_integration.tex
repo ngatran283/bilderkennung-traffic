@@ -1,0 +1,55 @@
+\section{Pipeline und Anwendung}
+\label{sec:pipeline}
+
+Um die beiden Modelle in der Praxis nutzen zu können, werden sie zu einer Pipeline verbunden
+und in eine Webanwendung eingebunden.
+
+\subsection{Anforderungen}
+\label{sec:pipeline-anforderungen}
+
+Ziel ist eine Webanwendung, mit der Verkehrszeichen in Bildern und Videos gefunden
+und erkannt werden können. Sie soll ohne Programmierkenntnisse im Browser nutzbar
+sein und folgende Anforderungen erfüllen:
+
+\begin{itemize}
+  \item \textbf{Eingabe:} Bilder (JPEG, PNG, PPM) und Videos (MP4, AVI, MOV)
+        können hochgeladen werden.
+  \item \textbf{Lokalisierung:} Jedes Verkehrszeichen im Bild wird gefunden, auch
+        wenn es klein ist oder nicht in der Bildmitte liegt.
+  \item \textbf{Klassifikation:} Jedes gefundene Schild wird einer der 43~Klassen
+        zugeordnet.
+  \item \textbf{Ausgabe:} Position und Klasse jedes Schildes werden direkt im Bild
+        angezeigt.
+\end{itemize}
+
+\subsection{Systemarchitektur}
+\label{sec:architektur-system}
+
+Die Anwendung verbindet beide Modelle in zwei Stufen: YOLO findet die Schilder,
+das CNN bestimmt ihre Klasse. Der Grund dafür ist, dass keines der beiden Modelle
+die Anforderungen allein erfüllt. YOLO findet Schilder zuverlässig in ganzen Bildern,
+wurde jedoch auf dem GTSDB mit nur rund 1.200 Schildern trainiert und hat daher viele Klassen nur selten gesehen.
+Das CNN wurde dagegen auf mehr als 39.000 Bildern trainiert und erkennt die Klassen sehr sicher,
+benötigt aber ein bereits ausgeschnittenes Schild. In Kombination gleichen sich diese Schwächen aus.
+Da beide Datensätze dieselben 43 Klassen mit derselben Nummerierung verwenden, passen die Ergebnisse beider Modelle direkt zusammen.
+Abbildung~\ref{fig:Pipeline-Schema} zeigt den Aufbau der Pipeline. Bei Videos wird jedes Einzelbild getrennt verarbeitet.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{../notebooks/pipeline_ablauf.pdf}
+  \caption{Pipeline}
+  \label{fig:Pipeline-Schema}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Detektion:} YOLO sucht im Bild nach Verkehrszeichen und liefert für jedes eine Bounding Box. Erkennungen mit einer Konfidenz unter 0,5 werden verworfen.
+  \item \textbf{Zuschneiden:} Jeder gefundene Bereich wird ausgeschnitten und genauso vorverarbeitet wie beim Training des CNN (RGB, 32 × 32 Pixel, Normierung).
+  \item \textbf{Klassifikation:} Alle Ausschnitte eines Bildes werden gemeinsam als Batch an das CNN übergeben. Es gibt für jeden Ausschnitt die wahrscheinlichste der 43 Klassen aus.
+  \item \textbf{Ausgabe:} Bounding Box, Klassenname und Konfidenz werden in das Bild eingezeichnet.
+\end{itemize}
+
+Die Oberfläche ist mit Streamlit umgesetzt. Bei Bildern zeigt sie Original und Ergebnis nebeneinander.
+Videos werden Bild für Bild verarbeitet und können mit eingezeichneten Ergebnissen heruntergeladen werden.
+
+\subsection{Ergebnisse}
+\label{sec:ergebnisse}

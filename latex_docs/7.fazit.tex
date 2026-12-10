@@ -1,0 +1,19 @@
+\section{Fazit}
+\label{sec:fazit}
+
+% TODO: Nach Abschluss aller Experimente ausfüllen.
+
+In dieser Arbeit wurde ein zweistufiges System zur Erkennung von Verkehrszeichen
+entwickelt. Im ersten Schritt lokalisiert ein YOLOv11-Detektor, trainiert auf dem
+GTSDB-Datensatz, Verkehrszeichen in Straßenszenen. Im zweiten Schritt klassifiziert
+ein CNN, trainiert auf dem GTSRB-Datensatz, die erkannten Ausschnitte einer von
+43 Klassen.
+
+% Stärken und Schwächen des Systems:
+% - CNN erreicht XX,X\,\% Accuracy auf dem GTSRB-Testset
+% - YOLO erreicht mAP@0.5 von XX,X\,\% auf dem GTSDB-Validierungsset
+% - Schwäche: bei kleinen oder stark verdeckten Zeichen ...
+
+\subsection*{Ausblick}
+
+Für zukünftige Arbeiten bieten sich folgende Erweiterungen an:

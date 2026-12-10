@@ -76,12 +76,12 @@ def load_gtsrb_data(data_dir):
     X_train, y_train, meta_train = _load_split(data_dir, meta_dir / "Train.csv")
     X_test,  y_test,  meta_test  = _load_split(data_dir, meta_dir / "Test.csv")
     # 2. Preprocessing (grayscale, resize 32×32, normalize 0–1, add channel dimension)
-    X_train = preprocess_images(X_train, meta_train, use_roi=False)
-    X_test  = preprocess_images(X_test,  meta_test,  use_roi=False)
-    print("✅ Data loading, resizing, and grayscaling complete.")
+    X_train = preprocess_images(X_train, meta_train, use_roi=False,grayscale=False)
+    X_test  = preprocess_images(X_test,  meta_test,  use_roi=False,grayscale=False)
+    print("✅ Data loading, resizing.")
     print(f"Training images shape: {X_train.shape}, Labels shape: {y_train.shape}")
     print(f"Test images shape: {X_test.shape}, Labels shape: {y_test.shape}")
-    return X_train, y_train, X_test, y_test
+    return X_train, y_train, meta_train, X_test, y_test,meta_test
 
 if __name__ == '__main__':
     project_dir = Path(__file__).resolve().parents[2]

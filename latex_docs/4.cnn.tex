@@ -1,0 +1,159 @@
+\subsection{Vorverarbeitung}
+\label{sec:vorverarbeitung}
+
+Vor dem Training durchlaufen alle Bilder zwei Schritte. Zuerst werden sie auf
+$32 \times 32$~Pixel skaliert, da ein CNN eine einheitliche Eingabegröße benötigt
+(vgl. Abschnitt~\ref{sec:bildgroessen}). Anschließend werden die Pixelwerte durch
+Division durch 255 auf den Bereich 0 bis 1 normiert, was das Training stabiler macht.
+Die Bilder werden bewusst als Farbbilder beibehalten, da die Farbe bei
+Verkehrszeichen eine Bedeutung trägt: Rot kennzeichnet Verbote und Gefahren, Blau
+Gebote und Gelb Vorfahrt (vgl. Abschnitt~\ref{sec:visuelle-inspektion}). Damit ergibt
+sich für den Trainingsdatensatz die Form $(N, 32, 32, 3)$. Die Klassenlabels bleiben als
+ganze Zahlen (0--42) erhalten.
+
+\subsection{Datenaufteilung}
+\label{sec:datenaufteilung}
+
+Um das Training zu überwachen und Überanpassung zu erkennen, wird aus dem Trainingsset
+ein Validierungsset abgetrennt. Die Aufteilung erfolgt nicht zufällig nach Bildern,
+sondern nach Tracks (vgl. Abschnitt~\ref{sec:datensatz-uberblick}): Alle Bilder eines
+Tracks landen vollständig entweder im Trainings- oder im Validierungsset. Andernfalls
+kämen nahezu identische Bilder in beiden Teilmengen vor, und die Validierungsgenauigkeit
+wäre zu optimistisch.
+
+Dazu werden für jede Klasse zufällig etwa 20~\% ihrer Tracks, mindestens jedoch ein
+Track, dem Validierungsset zugeordnet. So ist jede Klasse in beiden Teilmengen
+vertreten. Das offizielle Testset bleibt unverändert und wird erst nach dem Training
+genau einmal zur Bewertung des finalen Modells verwendet. Tabelle~\ref{tab:aufteilung}
+zeigt die resultierende Aufteilung.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Aufteilung der Daten}
+  \label{tab:aufteilung}
+  \begin{tabular}{@{}lrrl@{}}
+    \toprule
+    \textbf{Teilmenge} & \textbf{Bilder} & \textbf{Tracks} & \textbf{Verwendung} \\
+    \midrule
+    Training    & 31.379 & 1.046 & Lernen der Gewichte \\
+    Validierung &  7.830 &   261 & Überwachung des Trainings \\
+    Test        & 12.630 &    -- & Finale Bewertung \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Data Augmentation}
+\label{sec:augmentation}
+
+Die Bilder unterscheiden sich stark in Perspektive, Entfernung, Position und Helligkeit
+(vgl. Abschnitt~\ref{sec:visuelle-inspektion}), und einige Klassen beruhen auf nur
+wenigen Tracks. Um die Vielfalt der Trainingsdaten zu erhöhen, werden die Bilder während
+des Trainings zufällig leicht verändert. Das Modell sieht so in jeder Epoche neue
+Varianten (Tabelle~\ref{tab:augmentation}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Verwendete Transformationen der Data Augmentation}
+  \label{tab:augmentation}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Transformation} & \textbf{Bereich} & \textbf{Simuliert} \\
+    \midrule
+    Rotation     & $\pm 18^\circ$ & Schräg stehende Schilder \\
+    Zoom         & $\pm 10$~\%    & Unterschiedliche Entfernung \\
+    Verschiebung & $\pm 10$~\%    & Schild nicht in der Bildmitte \\
+    Helligkeit   & $\pm 0{,}2$    & Unterschiedliche Beleuchtung \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Die Parameter sind bewusst klein gewählt: Die maximale Verschiebung von 10~\% liegt
+unterhalb des Randes um das Schild von etwa 12~\% der Bildkante
+(vgl. Abschnitt~\ref{sec:bildgroessen}), sodass das Schild in der Regel vollständig im
+Bild bleibt. Auf horizontales Spiegeln wird verzichtet, da es die Bedeutung mancher
+Schilder verändert, etwa bei Links- und Rechtskurve.
+
+Die Augmentation ist als erste Schicht in das Modell integriert und wirkt nur während
+des Trainings; Validierungs- und Testbilder bleiben unverändert.
+Abbildung~\ref{fig:augmentation} zeigt Beispiele.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\textwidth]{../notebooks/augmentation.png}
+  \caption{Originalbild (oben links) und zufällig augmentierte Varianten.}
+  \label{fig:augmentation}
+\end{figure}
+
+\subsection{Modellarchitektur}
+\label{sec:architektur}
+
+Das Modell ist ein kompaktes CNN, das sich an klassischen Architekturen wie LeNet
+orientiert~\cite{lecun1998}. Tabelle~\ref{tab:architektur} zeigt den Aufbau.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Aufbau des CNN}
+  \label{tab:architektur}
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    \textbf{Schicht} & \textbf{Ausgabeform} & \textbf{Parameter} \\
+    \midrule
+    Eingabe                                & $32 \times 32 \times 3$  & -- \\
+    Data Augmentation                      & $32 \times 32 \times 3$  & 0 \\
+    Conv2D (32 Filter, $3 \times 3$, ReLU) & $30 \times 30 \times 32$ & 896 \\
+    MaxPooling ($2 \times 2$)              & $15 \times 15 \times 32$ & 0 \\
+    Conv2D (64 Filter, $3 \times 3$, ReLU) & $13 \times 13 \times 64$ & 18.496 \\
+    MaxPooling ($2 \times 2$)              & $6 \times 6 \times 64$   & 0 \\
+    Flatten                                & 2.304                    & 0 \\
+    Dense (512, ReLU)                      & 512                      & 1.180.160 \\
+    Dropout (0,5)                          & 512                      & 0 \\
+    Dense (43, Softmax)                    & 43                       & 22.059 \\
+    \midrule
+    \textbf{Gesamt}                        &                          & \textbf{1.221.611} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Das Netz besteht aus zwei Teilen. Im ersten Teil extrahieren zwei Faltungsblöcke
+Merkmale aus dem Bild. Die erste Faltungsschicht mit 32 Filtern erkennt einfache
+Strukturen wie Kanten, die zweite mit 64 Filtern kombiniert diese zu komplexeren Formen
+wie Ziffern oder Symbolen. Nach jeder Faltung halbiert eine Max-Pooling-Schicht die
+Bildgröße. Das reduziert den Rechenaufwand und macht das Modell unempfindlicher gegenüber
+kleinen Verschiebungen.
+
+Im zweiten Teil wird das Ergebnis in einen Vektor umgewandelt und von einer vollständig
+verbundenen Schicht mit 512 Neuronen verarbeitet. Diese Schicht enthält mit rund
+1,18 Millionen Parametern den Großteil aller Gewichte. Um Überanpassung zu vermeiden,
+folgt eine Dropout-Schicht, die während des Trainings zufällig die Hälfte der Neuronen
+deaktiviert~\cite{srivastava2014}. Die Ausgabeschicht mit 43 Neuronen und
+Softmax-Aktivierung liefert schließlich für jede Klasse eine Wahrscheinlichkeit.
+
+\subsection{Training}
+\label{sec:training}
+
+Das Modell wird mit dem Optimierungsverfahren Adam trainiert, das die Lernrate für jedes
+Gewicht automatisch anpasst~\cite{kingma2015}. Als Verlustfunktion dient die
+\textit{Sparse Categorical Cross-Entropy}. Sie entspricht der Kreuzentropie für
+Mehrklassenprobleme, erwartet die Klassenlabels jedoch direkt als ganze Zahlen (0--42).
+In Kombination mit der Softmax-Ausgabe ist sie der Standard für Klassifikationsaufgaben.
+
+Das Training läuft über 20 Epochen mit einer Batchgröße von 64. Pro Epoche werden die
+Gewichte damit rund 490-mal angepasst. Nach jeder Epoche werden Verlust und Genauigkeit
+auf dem Validierungsset berechnet, um den Lernfortschritt zu überwachen und
+Überanpassung zu erkennen.
+
+\subsection{Ergebnisse und Evaluation}
+\label{sec:cnn-ergebnisse}
+
+% TODO: Ergebnisse nach Abschluss des Trainings eintragen.
+% Folgende Werte aus dem Trainings-Notebook übernehmen:
+%   - Trainings- und Validierungsverlauf (Accuracy / Loss über Epochen)
+%   - Test-Accuracy auf dem GTSRB-Testset (12.630 Bilder)
+%   - Konfusionsmatrix (optional)
+
+Nach dem Training über 20 Epochen wird das Modell auf dem GTSRB-Testset mit
+\num{12630} Bildern evaluiert. Als Metrik dient die Klassifikationsgenauigkeit
+(\textit{Accuracy}), also der Anteil korrekt klassifizierter Bilder.
+
+% Platzhalter -- mit tatsächlichen Werten ersetzen:
+% Das Modell erreicht eine Test-Accuracy von XX,X\,\%.

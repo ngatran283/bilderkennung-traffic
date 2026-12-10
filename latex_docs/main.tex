@@ -1,0 +1,78 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{siunitx}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{etoolbox}
+\usepackage{afterpage}
+\AtBeginEnvironment{thebibliography}{\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}\small}
+\patchcmd{\thebibliography}{\section*{\refname}}{\vspace{-1.5em}\section*{\refname}}{}{}
+\patchcmd{\thebibliography}{\addcontentsline{toc}{section}{\refname}}{}{}{}
+
+\title{Traffic Sign Recognition}
+\author{}
+\date{}
+
+\begin{document}
+
+\setcounter{page}{0}
+\maketitle
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+\section{Einleitung}
+
+\input{1.Einleitung}
+
+\input{2.Theorie}
+
+\section{Datensätze}
+\label{sec:daten}
+
+In dieser Arbeit werden zwei Datensätze verwendet: Der German Traffic Sign Recognition Benchmark (GTSRB) dient zum Training des CNN-Klassifikators, der German Traffic Sign Detection Benchmark (GTSDB) zum Training der Objekterkennung mit YOLO.
+
+\subsection{GTSRB -- German Traffic Sign Recognition Benchmark}
+\label{sec:gtsrb}
+
+In diesem Kapitel wird eine explorative Datenanalyse (EDA) des GTSRB-Datensatzes durchgeführt. Mit diesen Daten wird später das CNN trainiert. Zuerst wird der Datensatz
+kurz vorgestellt. Danach geht es um die Größe der Bilder, die Anzahl der Bilder pro Klasse und wie die Bilder aussehen. Am Ende wird zusammengefasst, was daraus für das Training folgt.
+
+\input{3.1.gtsrb}
+
+\input{3.2.gtsdb}
+
+\section{CNN-Klassifikator}
+\label{sec:cnn}
+
+In diesem Kapitel wird ein Convolutional Neural Network (CNN) entwickelt, das die
+Verkehrszeichen den 43 Klassen zuordnet. Grundlage sind die Erkenntnisse aus
+Kapitel~\ref{sec:gtsrb}. Zunächst werden die Vorverarbeitung der Bilder, die Aufteilung
+der Daten und die Data Augmentation beschrieben. Anschließend werden Aufbau und Training
+des Modells erläutert.
+
+\input{4.cnn}
+
+\section{YOLO-Detektor}
+\label{sec:yolo}
+
+In diesem Kapitel wird ein YOLOv8-Modell trainiert, das Verkehrszeichen in
+vollständigen Straßenszenen lokalisiert. Als Datenbasis dient der GTSDB-Datensatz
+(Abschnitt~\ref{sec:gtsdb}).
+
+\input{6.pipeline_integration}
+
+\input{7.fazit}
+
+\clearpage
+\bibliographystyle{plain}
+\bibliography{literatur}
+
+\end{document}

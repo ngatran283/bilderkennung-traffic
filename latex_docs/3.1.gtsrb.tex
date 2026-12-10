@@ -1,0 +1,144 @@
+\subsubsection*{Überblick über den Datensatz}
+\label{sec:datensatz-uberblick}
+
+German Traffic Sign Recognition Benchmark (GTSRB) ~\cite{stallkamp2012} enthält 43 Klassen deutscher Verkehrszeichen,
+zum Beispiel Geschwindigkeitsbegrenzungen, Gefahrzeichen und Vorfahrtszeichen.
+Insgesamt gibt es 51.839 Bilder: 39.209 im Trainingsset und 12.630 im Testset. Jedes
+Bild zeigt genau ein Verkehrszeichen und ist bereits auf das Schild zugeschnitten.
+
+Zu jedem Bild gibt es Zusatzinformationen wie Bildgröße, Position des Schildes und
+Klasse. Im Original liegen diese für das Trainingsset in einer eigenen CSV-Datei pro
+Klasse vor. Für eine einfachere Verarbeitung wurden sie zu je einer CSV-Datei für
+Training und Test zusammengefasst und um den Bildpfad ergänzt (Tabelle~\ref{tab:metadaten}).
+Die Aufteilung in Trainings- und Testdaten bleibt dabei
+gleich.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Aufbau der Metadaten (\texttt{Train.csv} / \texttt{Test.csv})}
+  \label{tab:metadaten}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Spalte} & \textbf{Bedeutung} \\
+    \midrule
+    \texttt{Width}, \texttt{Height} & Bildgröße in Pixeln \\
+    \texttt{Roi.X1}, \texttt{Roi.Y1} & Obere linke Ecke der Region of Interest (ROI) \\
+    \texttt{Roi.X2}, \texttt{Roi.Y2} & Untere rechte Ecke der ROI \\
+    \texttt{ClassId} & Klasse des Verkehrszeichens (0--42) \\
+    \texttt{Path} & Relativer Bildpfad \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Eine Besonderheit sind die sogenannten \textit{Tracks}. Ein Track besteht aus
+30 Aufnahmen desselben Schildes, die nacheinander beim Heranfahren entstanden sind.
+Die Bilder eines Tracks sehen sich deshalb sehr ähnlich und unterscheiden sich vor allem
+in der Größe. Das Trainingsset enthält 1.307 Tracks. Zu welcher Klasse und welchem
+Track ein Bild gehört, steht im Dateipfad: \texttt{00020/00000\_00012.ppm} ist zum
+Beispiel Bild Nr.~12 aus Track~0 der Klasse~20.
+
+\subsubsection*{Bildgrößen}
+\label{sec:bildgroessen}
+
+Die Bilder im Trainingsset sind unterschiedlich groß (Abbildung~\ref{fig:bildgroessen}).
+Sie reichen von $25 \times 25$ bis $243 \times 225$~Pixel. Die meisten Bilder sind aber
+klein: Im Median ist die längere Bildseite 44~Pixel lang, die Hälfte aller Bilder liegt
+zwischen 35 und 59~Pixeln. Nur etwa 5\,\% der Bilder sind größer als 100~Pixel. Die
+Bilder sind fast quadratisch.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{../notebooks/bildgroessen_histogramm.pdf}
+  \caption{Verteilung der längeren Bildseite im Trainingsset}
+  \label{fig:bildgroessen}
+\end{figure}
+
+Laut Dokumentation haben die Bilder um das Schild einen Rand von 10\,\% der
+Schildgröße, mindestens aber 5~Pixel. Da die meisten Schilder klein sind, gilt meist
+dieses Minimum: Im Median ist der Rand 5 bis 6~Pixel breit. Das sind etwa 16\,\% der
+Schildgröße bzw. 12\,\% der Bildkante. Das Schild füllt im Mittel rund 56\,\% der
+Bildfläche aus.
+
+Für das CNN müssen alle Bilder gleich groß sein. Bei einer Zielgröße von
+$32 \times 32$~Pixeln werden etwa 85\,\% der Bilder verkleinert und nur etwa 15\,\%
+vergrößert. Da das Schild den Großteil des Bildes ausfüllt, ist ein zusätzlicher
+Zuschnitt auf die ROI nicht nötig.
+
+\subsubsection*{Klassenverteilung}
+\label{sec:klassenverteilung}
+
+Abbildung~\ref{fig:klassenverteilung} zeigt, wie viele Bilder es pro Klasse gibt. Die
+Klassen sind sehr ungleich verteilt: Die größte Klasse (Klasse~2, 50~km/h) hat 2.250
+Bilder, die kleinsten (Klassen 0, 19 und 37) nur 210. Fast die Hälfte der 43 Klassen hat
+weniger als 500 Bilder. Noch deutlicher wird der Unterschied bei den Tracks: Die
+kleinsten Klassen stammen von nur 7 echten Schildern, die größte von 75.
+
+\begin{figure}[htbp]
+  \centering
+  \makebox[\textwidth]{\includegraphics[width=1.1\textwidth]{../notebooks/klassenverteilung.pdf}}
+  \caption{Bilder pro Klasse im Trainingsset und Testset.}
+  \label{fig:klassenverteilung}
+\end{figure}
+
+Das Testset ist fast genauso verteilt und hat pro Klasse etwa ein Drittel so viele Bilder.
+Diese Ungleichverteilung beeinflusst sowohl das Training als auch die Bewertung:
+Seltene Klassen werden schlechter gelernt, und die Gesamtgenauigkeit wird vor allem von
+den großen Klassen bestimmt.
+
+\subsubsection*{Visuelle Inspektion}
+\label{sec:visuelle-inspektion}
+
+Die Diagramme zeigen nur, wie viele Bilder es gibt, aber nicht, wie sie aussehen.
+Abbildung~\ref{fig:stichprobe} zeigt deshalb eine zufällige Auswahl von
+Trainingsbildern. Dabei fällt Folgendes auf:
+
+\begin{itemize}
+  \item \textbf{Schlechte Bildqualität:} Viele Bilder sind unscharf oder pixelig. Beim
+        Schild für 100~km/h sind die Ziffern kaum noch zu erkennen. Es sieht dadurch
+        fast aus wie das Schild \glqq Verbot für Fahrzeuge aller Art\grqq.
+  \item \textbf{Unterschiedliche Beleuchtung:} Manche Bilder sind sehr dunkel, andere
+        überbelichtet. Dabei können sich sogar die Farben ändern: Das Blau des
+        Kreisverkehrsschilds wirkt fast türkis.
+  \item \textbf{Große Unterschiede innerhalb einer Klasse:} Bilder derselben Klasse
+        sehen oft sehr verschieden aus. Eines der beiden Bilder für 70~km/h ist klein,
+        dunkel und unscharf, das andere groß und gut lesbar.
+  \item \textbf{Ähnliche Klassen:} Viele Klassen unterscheiden sich nur in kleinen
+        Details, zum Beispiel in den Ziffern. Die Schilder für Links- und Rechtskurve
+        sind sogar spiegelverkehrt zueinander.
+  \item \textbf{Störende Inhalte:} Oft sind Teile anderer Schilder oder Zusatzschilder
+        im Bild zu sehen.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{../notebooks/stichprobe.png}
+  \caption{Zufällige Auswahl von Trainingsbildern.}
+  \label{fig:stichprobe}
+\end{figure}
+
+Das Modell muss also kleine Details wie Ziffern und Pfeile erkennen und trotzdem mit
+sehr unterschiedlichen Bildern zurechtkommen.
+
+\subsubsection*{Schlussfolgerungen}
+\label{sec:eda-schlussfolgerungen}
+
+Aus der Analyse ergeben sich mehrere Folgen für die Vorverarbeitung, das Training und
+die Bewertung. Tabelle~\ref{tab:eda-konsequenzen} fasst sie zusammen.
+
+\begin{table}[H]
+  \centering
+  \caption{Erkenntnisse der Datenanalyse und Maßnahmen}
+  \label{tab:eda-konsequenzen}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Erkenntnis} & \textbf{Maßnahme} \\
+    \midrule
+    Bilder unterschiedlich groß        & Skalierung auf $32 \times 32$~Pixel \\
+    Schild füllt das Bild aus          & Kein Zuschnitt auf die ROI \\
+    Farbe trägt Bedeutung              & Farbbilder beibehalten \\
+    Unterschiedliche Aufnahmebedingungen & Normierung, Data Augmentation \\
+    Bilder liegen in Tracks vor        & Aufteilung nach Tracks \\
+    Klassen ungleich verteilt          & Bewertung mit Macro-F1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
