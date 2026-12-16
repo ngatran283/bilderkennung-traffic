@@ -137,23 +137,110 @@ Gewicht automatisch anpasst~\cite{kingma2015}. Als Verlustfunktion dient die
 Mehrklassenprobleme, erwartet die Klassenlabels jedoch direkt als ganze Zahlen (0--42).
 In Kombination mit der Softmax-Ausgabe ist sie der Standard für Klassifikationsaufgaben.
 
-Das Training läuft über 20 Epochen mit einer Batchgröße von 64. Pro Epoche werden die
-Gewichte damit rund 490-mal angepasst. Nach jeder Epoche werden Verlust und Genauigkeit
-auf dem Validierungsset berechnet, um den Lernfortschritt zu überwachen und
-Überanpassung zu erkennen.
+Zusätzlich wird Early Stopping eingesetzt: Sinkt der Validierungsverlust fünf Epochen lang nicht weiter,
+wird das Training beendet und die Gewichte der besten Epoche werden wiederhergestellt.
+Das Training läuft maximal 50 Epochen und endet hier nach etwa 25 Epochen.
 
-\subsection{Ergebnisse und Evaluation}
+\subsection{Ergebnisse}
 \label{sec:cnn-ergebnisse}
 
-% TODO: Ergebnisse nach Abschluss des Trainings eintragen.
-% Folgende Werte aus dem Trainings-Notebook übernehmen:
-%   - Trainings- und Validierungsverlauf (Accuracy / Loss über Epochen)
-%   - Test-Accuracy auf dem GTSRB-Testset (12.630 Bilder)
-%   - Konfusionsmatrix (optional)
+Abbildung~\ref{fig:trainingsverlauf} zeigt den Trainingsverlauf. In den
+ersten Epochen lernt das Modell schnell, danach werden die Verbesserungen
+kleiner. Die Validierungsgenauigkeit liegt dabei über der
+Trainingsgenauigkeit, da Dropout und Augmentation nur beim Training aktiv
+sind. Ab etwa Epoche~20 steigt der Validierungsverlust wieder leicht an,
+woraufhin Early Stopping das Training beendet. Die beste
+Validierungsgenauigkeit liegt bei etwa \SI{94}{\percent}.
 
-Nach dem Training über 20 Epochen wird das Modell auf dem GTSRB-Testset mit
-\num{12630} Bildern evaluiert. Als Metrik dient die Klassifikationsgenauigkeit
-(\textit{Accuracy}), also der Anteil korrekt klassifizierter Bilder.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../notebooks/validatio.pdf}
+  \caption{Verlust und Genauigkeit während des Trainings}
+  \label{fig:trainingsverlauf}
+\end{figure}
 
-% Platzhalter -- mit tatsächlichen Werten ersetzen:
-% Das Modell erreicht eine Test-Accuracy von XX,X\,\%.
+Auf dem Testset erreicht das Modell eine Accuracy von \SI{92,7}{\percent} und einen Macro-F1-Score von 0,90. Der etwas
+niedrigere Wert ist zu erwarten, da das Testset nur unbekannte Schilder enthält. Weil die Klassen ungleich verteilt sind
+(Abschnitt~\ref{sec:klassenverteilung}), wird zusätzlich der Macro-F1-Score angegeben, der jede Klasse gleich gewichtet.
+
+Abbildung~\ref{fig:f1_klassen} zeigt den F1-Score pro Klasse. Die meisten Klassen werden sehr gut erkannt, einige fallen
+jedoch deutlich ab. Diese werden in Abschnitt~\ref{sec:fehleranalyse} genauer untersucht.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../notebooks/f1_pro_klasse.pdf}
+  \caption{F1-Score pro Klasse auf dem Testset}
+  \label{fig:f1_klassen}
+\end{figure}
+
+
+\subsection{Fehleranalyse}
+\label{sec:fehleranalyse}
+
+Tabelle~\ref{tab:schwache_klassen} zeigt die fünf Klassen mit dem niedrigsten F1-Score.
+Auffällig ist, dass sechs der zehn schwächsten Klassen dreieckige Warnzeichen sind.
+Am schlechtesten schneidet die Klasse 27 (Fußgänger) mit einem F1-Score von 0,45 ab.
+Hier sind sowohl Precision als auch Recall niedrig.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Die fünf Klassen mit dem niedrigsten F1-Score}
+  \label{tab:schwache_klassen}
+  \begin{tabular}{llrrrr}
+    \toprule
+    ID & Klasse & Precision & Recall & F1 & Bilder \\
+    \midrule
+    27 & Fußgänger              & 0,44 & 0,47 & 0,45 &  60 \\
+    29 & Radverkehr             & 0,57 & 0,84 & 0,68 &  90 \\
+    30 & Schnee- oder Eisglätte & 0,99 & 0,60 & 0,75 & 150 \\
+    24 & Verengte Fahrbahn      & 0,66 & 0,87 & 0,75 &  90 \\
+    21 & Doppelkurve            & 0,88 & 0,66 & 0,75 &  90 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Welche Klassen miteinander verwechselt werden, zeigt die Fehlermatrix in
+Abbildung~\ref{fig:fehlermatrix}. Dort sind nur die falschen Vorhersagen
+dargestellt. Die meisten Fehler lassen sich zwei Gruppen zuordnen:
+
+\begin{itemize}
+  \item \textbf{Geschwindigkeitsbegrenzungen:} Zum Beispiel wird
+        \SI{50}{km/h} 55-mal als \SI{30}{km/h} erkannt, \SI{80}{km/h}
+        36-mal als \SI{60}{km/h} und \SI{100}{km/h} 35-mal als
+        \SI{120}{km/h}. Diese Schilder unterscheiden sich nur in den
+        Ziffern.
+  \item \textbf{Warnzeichen:} Fußgänger wird 30-mal als
+        \enquote{Vorfahrt} erkannt, Doppelkurve 30-mal als
+        \enquote{Allgemeine Gefahrstelle}. Diese Schilder haben dieselbe
+        Form und Farbe und unterscheiden sich nur im kleinen Symbol.
+\end{itemize}
+
+Eine Ausnahme ist die Verwechslung von \enquote{Einfahrt verboten} mit
+\enquote{Stop} (42-mal). Beide Schilder sind rot mit einem weißen Element
+in der Mitte.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{../notebooks/confusion_matrix_fehler.pdf}
+  \caption{Fehlermatrix (nur falsche Vorhersagen)}
+  \label{fig:fehlermatrix}
+\end{figure}
+
+Abbildung~\ref{fig:fehlbeispiele} zeigt Beispiele falsch klassifizierter
+Bilder. Viele davon sind dunkel, unscharf oder sehr klein, sodass Ziffern
+und Symbole bei $32 \times 32$~Pixeln kaum noch zu erkennen sind.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../notebooks/fehlklassifikationen_top.png}
+  \caption{Beispiele falsch klassifizierter Bilder (wahre Klasse
+           $\rightarrow$ Vorhersage)}
+  \label{fig:fehlbeispiele}
+\end{figure}
+
+Insgesamt entstehen die Fehler vor allem durch ähnlich aussehende Klassen
+und die geringe Auflösung. Die Datenmenge allein erklärt sie nicht: Klasse
+19 hat nur sieben Tracks und erreicht trotzdem einen F1-Score von 1,00.
+Klasse~5 (\SI{80}{km/h}) hat dagegen viele Bilder, kommt aber nur auf
+0,85, weil sie leicht mit anderen Geschwindigkeitsschildern verwechselt
+wird.

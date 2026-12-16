@@ -12,6 +12,7 @@
 \usepackage{hyperref}
 \usepackage{etoolbox}
 \usepackage{afterpage}
+\usepackage{csquotes}
 \AtBeginEnvironment{thebibliography}{\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}\small}
 \patchcmd{\thebibliography}{\section*{\refname}}{\vspace{-1.5em}\section*{\refname}}{}{}
 \patchcmd{\thebibliography}{\addcontentsline{toc}{section}{\refname}}{}{}{}
@@ -60,6 +61,7 @@ des Modells erläutert.
 
 \input{4.cnn}
 
+\clearpage
 \section{YOLO-Detektor}
 \label{sec:yolo}
 

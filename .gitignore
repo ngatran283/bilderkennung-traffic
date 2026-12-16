@@ -19,7 +19,6 @@ env/
 # Models
 models/
 *.h5
-*.keras
 *.pt
 *.pth
 
