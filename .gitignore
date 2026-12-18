@@ -19,6 +19,7 @@ env/
 # Models
 models/
 *.h5
+*.keras
 *.pt
 *.pth
 
@@ -29,5 +30,7 @@ Thumbs.db
 # IDE
 .idea/
 .vscode/
-/data/processed/
-/data/raw/
+
+# data
+data/*
+notebooks/runs/*
