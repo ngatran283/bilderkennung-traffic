@@ -51,6 +51,7 @@ def _load_split(data_dir, csv_path):
         if img is None:
             n_failed += 1
             continue
+        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         images.append(img)
         labels.append(row["ClassId"])
         valid_rows.append(idx)

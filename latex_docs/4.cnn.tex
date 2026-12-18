@@ -2,30 +2,26 @@
 \label{sec:vorverarbeitung}
 
 Vor dem Training durchlaufen alle Bilder zwei Schritte. Zuerst werden sie auf
-$32 \times 32$~Pixel skaliert, da ein CNN eine einheitliche Eingabegröße benötigt
-(vgl. Abschnitt~\ref{sec:bildgroessen}). Anschließend werden die Pixelwerte durch
-Division durch 255 auf den Bereich 0 bis 1 normiert, was das Training stabiler macht.
-Die Bilder werden bewusst als Farbbilder beibehalten, da die Farbe bei
+$32 \times 32$~Pixel skaliert, da ein CNN eine einheitliche Eingabegröße benötigt.
+Anschließend werden die Pixelwerte durch Division durch 255 auf den Bereich 0 bis 1 normiert,
+was das Training stabiler macht. Die Bilder werden bewusst als Farbbilder beibehalten, da die Farbe bei
 Verkehrszeichen eine Bedeutung trägt: Rot kennzeichnet Verbote und Gefahren, Blau
-Gebote und Gelb Vorfahrt (vgl. Abschnitt~\ref{sec:visuelle-inspektion}). Damit ergibt
-sich für den Trainingsdatensatz die Form $(N, 32, 32, 3)$. Die Klassenlabels bleiben als
-ganze Zahlen (0--42) erhalten.
+Gebote und Gelb Vorfahrt. Damit ergibt sich für den Trainingsdatensatz die Form $(N, 32, 32, 3)$.
+Die Klassenlabels bleiben als ganze Zahlen (0--42) erhalten.
 
 \subsection{Datenaufteilung}
 \label{sec:datenaufteilung}
 
 Um das Training zu überwachen und Überanpassung zu erkennen, wird aus dem Trainingsset
 ein Validierungsset abgetrennt. Die Aufteilung erfolgt nicht zufällig nach Bildern,
-sondern nach Tracks (vgl. Abschnitt~\ref{sec:datensatz-uberblick}): Alle Bilder eines
-Tracks landen vollständig entweder im Trainings- oder im Validierungsset. Andernfalls
-kämen nahezu identische Bilder in beiden Teilmengen vor, und die Validierungsgenauigkeit
+sondern nach Tracks: Alle Bilder eines Tracks landen vollständig entweder im Trainings- oder im Validierungsset.
+Andernfalls kämen nahezu identische Bilder in beiden Teilmengen vor, und die Validierungsgenauigkeit
 wäre zu optimistisch.
 
 Dazu werden für jede Klasse zufällig etwa 20~\% ihrer Tracks, mindestens jedoch ein
 Track, dem Validierungsset zugeordnet. So ist jede Klasse in beiden Teilmengen
-vertreten. Das offizielle Testset bleibt unverändert und wird erst nach dem Training
-genau einmal zur Bewertung des finalen Modells verwendet. Tabelle~\ref{tab:aufteilung}
-zeigt die resultierende Aufteilung.
+vertreten. Das offizielle Testset bleibt unverändert und wird erst nach dem Training zur Bewertung des finalen Modells verwendet.
+Tabelle~\ref{tab:aufteilung} zeigt die resultierende Aufteilung.
 
 \begin{table}[htbp]
   \centering
@@ -45,11 +41,8 @@ zeigt die resultierende Aufteilung.
 \subsection{Data Augmentation}
 \label{sec:augmentation}
 
-Die Bilder unterscheiden sich stark in Perspektive, Entfernung, Position und Helligkeit
-(vgl. Abschnitt~\ref{sec:visuelle-inspektion}), und einige Klassen beruhen auf nur
-wenigen Tracks. Um die Vielfalt der Trainingsdaten zu erhöhen, werden die Bilder während
-des Trainings zufällig leicht verändert. Das Modell sieht so in jeder Epoche neue
-Varianten (Tabelle~\ref{tab:augmentation}).
+Die Bilder werden während des Trainings zufällig leicht verändert um die Vielfalt der Trainingsdaten zu erhöhen.
+Das Modell sieht so in jeder Epoche neue Varianten (Tabelle~\ref{tab:augmentation}).
 
 \begin{table}[htbp]
   \centering
@@ -67,14 +60,12 @@ Varianten (Tabelle~\ref{tab:augmentation}).
   \end{tabular}
 \end{table}
 
-Die Parameter sind bewusst klein gewählt: Die maximale Verschiebung von 10~\% liegt
-unterhalb des Randes um das Schild von etwa 12~\% der Bildkante
-(vgl. Abschnitt~\ref{sec:bildgroessen}), sodass das Schild in der Regel vollständig im
+Die Parameter sind klein gewählt: Die maximale Verschiebung von 10~\% liegt
+unterhalb des Randes um das Schild von etwa 12~\% der Bildkante, sodass das Schild in der Regel vollständig im
 Bild bleibt. Auf horizontales Spiegeln wird verzichtet, da es die Bedeutung mancher
 Schilder verändert, etwa bei Links- und Rechtskurve.
 
-Die Augmentation ist als erste Schicht in das Modell integriert und wirkt nur während
-des Trainings; Validierungs- und Testbilder bleiben unverändert.
+Die Augmentation wirkt nur während des Trainings; Validierungs- und Testbilder bleiben unverändert.
 Abbildung~\ref{fig:augmentation} zeigt Beispiele.
 
 \begin{figure}[H]
@@ -86,9 +77,6 @@ Abbildung~\ref{fig:augmentation} zeigt Beispiele.
 
 \subsection{Modellarchitektur}
 \label{sec:architektur}
-
-Das Modell ist ein kompaktes CNN, das sich an klassischen Architekturen wie LeNet
-orientiert~\cite{lecun1998}. Tabelle~\ref{tab:architektur} zeigt den Aufbau.
 
 \begin{table}[htbp]
   \centering
@@ -125,14 +113,14 @@ Im zweiten Teil wird das Ergebnis in einen Vektor umgewandelt und von einer voll
 verbundenen Schicht mit 512 Neuronen verarbeitet. Diese Schicht enthält mit rund
 1,18 Millionen Parametern den Großteil aller Gewichte. Um Überanpassung zu vermeiden,
 folgt eine Dropout-Schicht, die während des Trainings zufällig die Hälfte der Neuronen
-deaktiviert~\cite{srivastava2014}. Die Ausgabeschicht mit 43 Neuronen und
+deaktiviert. Die Ausgabeschicht mit 43 Neuronen und
 Softmax-Aktivierung liefert schließlich für jede Klasse eine Wahrscheinlichkeit.
 
 \subsection{Training}
 \label{sec:training}
 
 Das Modell wird mit dem Optimierungsverfahren Adam trainiert, das die Lernrate für jedes
-Gewicht automatisch anpasst~\cite{kingma2015}. Als Verlustfunktion dient die
+Gewicht automatisch anpasst. Als Verlustfunktion dient die
 \textit{Sparse Categorical Cross-Entropy}. Sie entspricht der Kreuzentropie für
 Mehrklassenprobleme, erwartet die Klassenlabels jedoch direkt als ganze Zahlen (0--42).
 In Kombination mit der Softmax-Ausgabe ist sie der Standard für Klassifikationsaufgaben.
@@ -160,11 +148,8 @@ Validierungsgenauigkeit liegt bei etwa \SI{94}{\percent}.
 \end{figure}
 
 Auf dem Testset erreicht das Modell eine Accuracy von \SI{92,7}{\percent} und einen Macro-F1-Score von 0,90. Der etwas
-niedrigere Wert ist zu erwarten, da das Testset nur unbekannte Schilder enthält. Weil die Klassen ungleich verteilt sind
-(Abschnitt~\ref{sec:klassenverteilung}), wird zusätzlich der Macro-F1-Score angegeben, der jede Klasse gleich gewichtet.
-
-Abbildung~\ref{fig:f1_klassen} zeigt den F1-Score pro Klasse. Die meisten Klassen werden sehr gut erkannt, einige fallen
-jedoch deutlich ab. Diese werden in Abschnitt~\ref{sec:fehleranalyse} genauer untersucht.
+niedrigere Wert ist zu erwarten, da das Testset nur unbekannte Schilder enthält. Weil die Klassen ungleich verteilt sind,
+wird zusätzlich der Macro-F1-Score angegeben, der jede Klasse gleich gewichtet.
 
 \begin{figure}[H]
   \centering
@@ -173,6 +158,8 @@ jedoch deutlich ab. Diese werden in Abschnitt~\ref{sec:fehleranalyse} genauer un
   \label{fig:f1_klassen}
 \end{figure}
 
+Abbildung~\ref{fig:f1_klassen} zeigt den F1-Score pro Klasse. Die meisten Klassen werden sehr gut erkannt, einige fallen
+jedoch deutlich ab. Diese werden in Abschnitt~\ref{sec:fehleranalyse} genauer untersucht.
 
 \subsection{Fehleranalyse}
 \label{sec:fehleranalyse}
@@ -180,7 +167,7 @@ jedoch deutlich ab. Diese werden in Abschnitt~\ref{sec:fehleranalyse} genauer un
 Tabelle~\ref{tab:schwache_klassen} zeigt die fünf Klassen mit dem niedrigsten F1-Score.
 Auffällig ist, dass sechs der zehn schwächsten Klassen dreieckige Warnzeichen sind.
 Am schlechtesten schneidet die Klasse 27 (Fußgänger) mit einem F1-Score von 0,45 ab.
-Hier sind sowohl Precision als auch Recall niedrig.
+Hier sind solwohl Precision als auch Recall niedrig.
 
 \begin{table}[htbp]
   \centering
@@ -200,8 +187,16 @@ Hier sind sowohl Precision als auch Recall niedrig.
 \end{table}
 
 Welche Klassen miteinander verwechselt werden, zeigt die Fehlermatrix in
-Abbildung~\ref{fig:fehlermatrix}. Dort sind nur die falschen Vorhersagen
-dargestellt. Die meisten Fehler lassen sich zwei Gruppen zuordnen:
+Abbildung~\ref{fig:fehlermatrix}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{../notebooks/confusion_matrix_fehler.pdf}
+  \caption{Fehlermatrix}
+  \label{fig:fehlermatrix}
+\end{figure}
+
+Die meisten Fehler lassen sich zwei Gruppen zuordnen:
 
 \begin{itemize}
   \item \textbf{Geschwindigkeitsbegrenzungen:} Zum Beispiel wird
@@ -219,22 +214,14 @@ Eine Ausnahme ist die Verwechslung von \enquote{Einfahrt verboten} mit
 \enquote{Stop} (42-mal). Beide Schilder sind rot mit einem weißen Element
 in der Mitte.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.8\textwidth]{../notebooks/confusion_matrix_fehler.pdf}
-  \caption{Fehlermatrix (nur falsche Vorhersagen)}
-  \label{fig:fehlermatrix}
-\end{figure}
-
 Abbildung~\ref{fig:fehlbeispiele} zeigt Beispiele falsch klassifizierter
 Bilder. Viele davon sind dunkel, unscharf oder sehr klein, sodass Ziffern
 und Symbole bei $32 \times 32$~Pixeln kaum noch zu erkennen sind.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{../notebooks/fehlklassifikationen_top.png}
-  \caption{Beispiele falsch klassifizierter Bilder (wahre Klasse
-           $\rightarrow$ Vorhersage)}
+  \caption{Beispiele falsch klassifizierter Bilder}
   \label{fig:fehlbeispiele}
 \end{figure}
 

@@ -1,7 +1,7 @@
 \subsubsection*{Überblick über den Datensatz}
 \label{sec:datensatz-uberblick}
 
-German Traffic Sign Recognition Benchmark (GTSRB) ~\cite{stallkamp2012} enthält 43 Klassen deutscher Verkehrszeichen,
+German Traffic Sign Recognition Benchmark (GTSRB) ~\cite{Stallkamp-IJCNN-2011, Stallkamp2012} enthält 43 Klassen deutscher Verkehrszeichen,
 zum Beispiel Geschwindigkeitsbegrenzungen, Gefahrzeichen und Vorfahrtszeichen.
 Insgesamt gibt es 51.839 Bilder: 39.209 im Trainingsset und 12.630 im Testset. Jedes
 Bild zeigt genau ein Verkehrszeichen und ist bereits auf das Schild zugeschnitten.
@@ -30,21 +30,14 @@ gleich.
   \end{tabular}
 \end{table}
 
-Eine Besonderheit sind die sogenannten \textit{Tracks}. Ein Track besteht aus
+Das Trainingsset enthält 1.307 Tracks. Ein Track besteht aus
 30 Aufnahmen desselben Schildes, die nacheinander beim Heranfahren entstanden sind.
 Die Bilder eines Tracks sehen sich deshalb sehr ähnlich und unterscheiden sich vor allem
-in der Größe. Das Trainingsset enthält 1.307 Tracks. Zu welcher Klasse und welchem
-Track ein Bild gehört, steht im Dateipfad: \texttt{00020/00000\_00012.ppm} ist zum
-Beispiel Bild Nr.~12 aus Track~0 der Klasse~20.
+in der Größe. Zu welcher Klasse und welchem Track ein Bild gehört, steht im Dateipfad: \
+texttt{00020/00000\_00012.ppm} ist zum Beispiel Bild Nr.~12 aus Track~0 der Klasse~20.
 
 \subsubsection*{Bildgrößen}
 \label{sec:bildgroessen}
-
-Die Bilder im Trainingsset sind unterschiedlich groß (Abbildung~\ref{fig:bildgroessen}).
-Sie reichen von $25 \times 25$ bis $243 \times 225$~Pixel. Die meisten Bilder sind aber
-klein: Im Median ist die längere Bildseite 44~Pixel lang, die Hälfte aller Bilder liegt
-zwischen 35 und 59~Pixeln. Nur etwa 5\,\% der Bilder sind größer als 100~Pixel. Die
-Bilder sind fast quadratisch.
 
 \begin{figure}[htbp]
   \centering
@@ -52,6 +45,12 @@ Bilder sind fast quadratisch.
   \caption{Verteilung der längeren Bildseite im Trainingsset}
   \label{fig:bildgroessen}
 \end{figure}
+
+Die Bilder im Trainingsset sind unterschiedlich groß (Abbildung~\ref{fig:bildgroessen}).
+Sie reichen von $25 \times 25$ bis $243 \times 225$~Pixel. Die meisten Bilder sind aber
+klein: Im Median ist die längere Bildseite 44~Pixel lang, die Hälfte aller Bilder liegt
+zwischen 35 und 59~Pixeln. Nur etwa 5\,\% der Bilder sind größer als 100~Pixel. Die
+Bilder sind fast quadratisch.
 
 Laut Dokumentation haben die Bilder um das Schild einen Rand von 10\,\% der
 Schildgröße, mindestens aber 5~Pixel. Da die meisten Schilder klein sind, gilt meist
@@ -88,9 +87,17 @@ den großen Klassen bestimmt.
 \subsubsection*{Visuelle Inspektion}
 \label{sec:visuelle-inspektion}
 
-Die Diagramme zeigen nur, wie viele Bilder es gibt, aber nicht, wie sie aussehen.
 Abbildung~\ref{fig:stichprobe} zeigt deshalb eine zufällige Auswahl von
-Trainingsbildern. Dabei fällt Folgendes auf:
+Trainingsbildern.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{../notebooks/stichprobe.png}
+  \caption{Zufällige Auswahl von Trainingsbildern.}
+  \label{fig:stichprobe}
+\end{figure}
+
+Dabei fällt Folgendes auf:
 
 \begin{itemize}
   \item \textbf{Schlechte Bildqualität:} Viele Bilder sind unscharf oder pixelig. Beim
@@ -108,16 +115,6 @@ Trainingsbildern. Dabei fällt Folgendes auf:
   \item \textbf{Störende Inhalte:} Oft sind Teile anderer Schilder oder Zusatzschilder
         im Bild zu sehen.
 \end{itemize}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=1\textwidth]{../notebooks/stichprobe.png}
-  \caption{Zufällige Auswahl von Trainingsbildern.}
-  \label{fig:stichprobe}
-\end{figure}
-
-Das Modell muss also kleine Details wie Ziffern und Pfeile erkennen und trotzdem mit
-sehr unterschiedlichen Bildern zurechtkommen.
 
 \subsubsection*{Schlussfolgerungen}
 \label{sec:eda-schlussfolgerungen}
