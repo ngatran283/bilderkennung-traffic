@@ -14,21 +14,20 @@ Abschließend werden die verwendeten Bewertungsmetriken erläutert.
 \label{sec:cnn-struktur}
 
 Convolutional Neural Networks (CNNs) sind neuronale Netze, die speziell
-für Bilder entwickelt wurden~\cite{lecun1998}. Sie lernen
+für Bilder entwickelt wurden. Sie lernen
 Merkmale schrittweise von einfach zu komplex: Frühe Schichten erkennen
 Kanten und Ecken, spätere Schichten kombinieren diese zu Formen und
-schließlich zu ganzen Objekten.
+schließlich zu ganzen Objekten~\cite{lecun1998}.
 
 Abbildung~\ref{fig:cnn_architektur} zeigt den typischen Aufbau. Das
 Eingabebild durchläuft zunächst abwechselnd Faltungs- und
 Pooling-Schichten, die Merkmale extrahieren und das Bild schrittweise
 verkleinern. Danach folgen vollständig verbundene Schichten und eine
-Softmax-Ausgabe, die die Klasse bestimmen. Die einzelnen Bausteine werden
-im Folgenden erklärt.
+Softmax-Ausgabe, die die Klasse bestimmen.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{../notebooks/cnn-struktur.png}
+  \includegraphics[width=\textwidth]{../reports/figures/cnn-struktur}
   \caption{Aufbau eines CNN mit zwei Faltungs- und Pooling-Schichten, einer vollständig verbundenen Schicht und Softmax-Ausgabe. Data Cost $1$ bis $n$ sind die Wahrscheinlichkeiten der $n$ Klassen (Quelle: \cite{zhao2024})}
   \label{fig:cnn_architektur}
 \end{figure}

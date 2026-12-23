@@ -1,7 +1,7 @@
 \subsubsection*{Überblick über den Datensatz}
 \label{sec:datensatz-uberblick}
 
-German Traffic Sign Recognition Benchmark (GTSRB) ~\cite{Stallkamp-IJCNN-2011, Stallkamp2012} enthält 43 Klassen deutscher Verkehrszeichen,
+German Traffic Sign Recognition Benchmark (GTSRB) ~\cite{Stallkamp-IJCNN-2011} enthält 43 Klassen deutscher Verkehrszeichen,
 zum Beispiel Geschwindigkeitsbegrenzungen, Gefahrzeichen und Vorfahrtszeichen.
 Insgesamt gibt es 51.839 Bilder: 39.209 im Trainingsset und 12.630 im Testset. Jedes
 Bild zeigt genau ein Verkehrszeichen und ist bereits auf das Schild zugeschnitten.
@@ -38,25 +38,22 @@ texttt{00020/00000\_00012.ppm} ist zum Beispiel Bild Nr.~12 aus Track~0 der Klas
 
 \subsubsection*{Bildgrößen}
 \label{sec:bildgroessen}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\textwidth]{../notebooks/bildgroessen_histogramm.pdf}
+  \includegraphics[width=0.75\textwidth]{../reports/figures/bildgroessen_histogramm}
   \caption{Verteilung der längeren Bildseite im Trainingsset}
   \label{fig:bildgroessen}
 \end{figure}
-
-Die Bilder im Trainingsset sind unterschiedlich groß (Abbildung~\ref{fig:bildgroessen}).
+Die Bilder im Trainingsset sind unterschiedlich groß.
 Sie reichen von $25 \times 25$ bis $243 \times 225$~Pixel. Die meisten Bilder sind aber
-klein: Im Median ist die längere Bildseite 44~Pixel lang, die Hälfte aller Bilder liegt
+klein: Im Median ist die längere Bildseite 44~Pixel lang, die mittlere Hälfte aller Bilder liegt
 zwischen 35 und 59~Pixeln. Nur etwa 5\,\% der Bilder sind größer als 100~Pixel. Die
 Bilder sind fast quadratisch.
 
 Laut Dokumentation haben die Bilder um das Schild einen Rand von 10\,\% der
 Schildgröße, mindestens aber 5~Pixel. Da die meisten Schilder klein sind, gilt meist
-dieses Minimum: Im Median ist der Rand 5 bis 6~Pixel breit. Das sind etwa 16\,\% der
-Schildgröße bzw. 12\,\% der Bildkante. Das Schild füllt im Mittel rund 56\,\% der
-Bildfläche aus.
+dieses Minimum: Im Median ist der Rand 5 bis 6~Pixel breit, das sind etwa \SI{12}{\percent} der Bildbreite pro Seite. Das
+Schild nimmt damit etwa drei Viertel der Bildbreite ein.
 
 Für das CNN müssen alle Bilder gleich groß sein. Bei einer Zielgröße von
 $32 \times 32$~Pixeln werden etwa 85\,\% der Bilder verkleinert und nur etwa 15\,\%
@@ -72,9 +69,9 @@ Bilder, die kleinsten (Klassen 0, 19 und 37) nur 210. Fast die Hälfte der 43 Kl
 weniger als 500 Bilder. Noch deutlicher wird der Unterschied bei den Tracks: Die
 kleinsten Klassen stammen von nur 7 echten Schildern, die größte von 75.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \makebox[\textwidth]{\includegraphics[width=1.1\textwidth]{../notebooks/klassenverteilung.pdf}}
+  \makebox[\textwidth]{\includegraphics[width=1.1\textwidth]{../reports/figures/klassenverteilung}}
   \caption{Bilder pro Klasse im Trainingsset und Testset.}
   \label{fig:klassenverteilung}
 \end{figure}
@@ -92,50 +89,61 @@ Trainingsbildern.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=1\textwidth]{../notebooks/stichprobe.png}
+  \includegraphics[width=1\textwidth]{../reports/figures/stichprobe}
   \caption{Zufällige Auswahl von Trainingsbildern.}
   \label{fig:stichprobe}
 \end{figure}
 
-Dabei fällt Folgendes auf:
+\noindent Dabei fällt Folgendes auf:
 
-\begin{itemize}
-  \item \textbf{Schlechte Bildqualität:} Viele Bilder sind unscharf oder pixelig. Beim
-        Schild für 100~km/h sind die Ziffern kaum noch zu erkennen. Es sieht dadurch
-        fast aus wie das Schild \glqq Verbot für Fahrzeuge aller Art\grqq.
-  \item \textbf{Unterschiedliche Beleuchtung:} Manche Bilder sind sehr dunkel, andere
-        überbelichtet. Dabei können sich sogar die Farben ändern: Das Blau des
-        Kreisverkehrsschilds wirkt fast türkis.
-  \item \textbf{Große Unterschiede innerhalb einer Klasse:} Bilder derselben Klasse
-        sehen oft sehr verschieden aus. Eines der beiden Bilder für 70~km/h ist klein,
-        dunkel und unscharf, das andere groß und gut lesbar.
-  \item \textbf{Ähnliche Klassen:} Viele Klassen unterscheiden sich nur in kleinen
-        Details, zum Beispiel in den Ziffern. Die Schilder für Links- und Rechtskurve
-        sind sogar spiegelverkehrt zueinander.
-  \item \textbf{Störende Inhalte:} Oft sind Teile anderer Schilder oder Zusatzschilder
-        im Bild zu sehen.
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Schlechte Bildqualität:} Viele Bilder sind unscharf oder
+        pixelig. Bei einem der Schilder für \SI{20}{km/h} sind die Ziffern
+        kaum noch zu erkennen. Auch beim Kreisverkehr und beim Radverkehr
+        ist das Symbol nur schwer erkennbar.
+  \item \textbf{Unterschiedliche Beleuchtung:} Manche Bilder sind sehr
+        dunkel, etwa ein Schild \enquote{Rechts vorbei} oder
+        \enquote{Verbot für Lkw}, die fast schwarz wirken. Andere sind
+        überbelichtet und blass, wie das Schild \enquote{Gefahrstelle}.
+  \item \textbf{Große Unterschiede innerhalb einer Klasse:} Bilder
+        derselben Klasse sehen oft sehr verschieden aus. Von den beiden
+        Bildern für \SI{20}{km/h} ist eines groß und gut lesbar, das andere
+        klein und unscharf. Ähnlich ist es bei den beiden Bildern für
+        \enquote{Rechts vorbei}: eines sehr dunkel, eines hell.
+  \item \textbf{Ähnliche Klassen:} Viele Klassen unterscheiden sich nur in
+        kleinen Details, etwa die Geschwindigkeitsschilder in den Ziffern.
+  \item \textbf{Störende Inhalte:} Oft sind Teile anderer Schilder oder
+        Zusatzschilder im Bild zu sehen, etwa unter den Schildern
+        \enquote{Wildwechsel} und \enquote{Verbot für Lkw} oder über dem
+        Schild \enquote{Radverkehr}. Diese können das
+        Modell ablenken oder zu falschen Zuordnungen führen.
+   \item \textbf{Schräge Aufnahmen:} Manche Schilder wurden von der Seite
+        fotografiert und wirken dadurch verzerrt. Das runde Schild
+        \enquote{Rechts abbiegen} erscheint zum Beispiel oval, das Dreieck
+        beim Schild \enquote{Radverkehr} schmal.
 \end{itemize}
 
 \subsubsection*{Schlussfolgerungen}
 \label{sec:eda-schlussfolgerungen}
 
 Aus der Analyse ergeben sich mehrere Folgen für die Vorverarbeitung, das Training und
-die Bewertung. Tabelle~\ref{tab:eda-konsequenzen} fasst sie zusammen.
+die Bewertung. Tabelle~\ref{tab:schlussfolgerungen} fasst sie zusammen.
 
 \begin{table}[H]
   \centering
-  \caption{Erkenntnisse der Datenanalyse und Maßnahmen}
-  \label{tab:eda-konsequenzen}
-  \begin{tabular}{@{}ll@{}}
+  \caption{Erkenntnisse aus der Datenanalyse und Konsequenzen}
+  \label{tab:schlussfolgerungen}
+  \begin{tabular}{ll}
     \toprule
-    \textbf{Erkenntnis} & \textbf{Maßnahme} \\
+    Beobachtung & Konsequenz \\
     \midrule
-    Bilder unterschiedlich groß        & Skalierung auf $32 \times 32$~Pixel \\
-    Schild füllt das Bild aus          & Kein Zuschnitt auf die ROI \\
-    Farbe trägt Bedeutung              & Farbbilder beibehalten \\
-    Unterschiedliche Aufnahmebedingungen & Normierung, Data Augmentation \\
-    Bilder liegen in Tracks vor        & Aufteilung nach Tracks \\
-    Klassen ungleich verteilt          & Bewertung mit Macro-F1 \\
+    Unterschiedliche Bildgrößen        & Skalierung auf $32 \times 32$ Pixel \\
+    Rand von ca.\ \SI{12}{\percent}    & kein ROI-Zuschnitt \\
+    Tracks mit ähnlichen Bildern       & Aufteilung nach Tracks \\
+    Ungleiche Klassenverteilung        & Macro-F1 zusätzlich zur Accuracy \\
+    Unterschiedliche Beleuchtung       & Helligkeit als Augmentation \\
+    Schräge und versetzte Aufnahmen    & Drehung, Zoom und Verschiebung \\
+    Links- und Rechtsvarianten         & kein Spiegeln \\
     \bottomrule
   \end{tabular}
 \end{table}

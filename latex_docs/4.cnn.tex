@@ -53,24 +53,26 @@ Das Modell sieht so in jeder Epoche neue Varianten (Tabelle~\ref{tab:augmentatio
     \textbf{Transformation} & \textbf{Bereich} & \textbf{Simuliert} \\
     \midrule
     Rotation     & $\pm 18^\circ$ & Schräg stehende Schilder \\
-    Zoom         & $\pm 10$~\%    & Unterschiedliche Entfernung \\
+    Zoom         & $-25$~\% bis $+10$~\% & Unterschiedliche Entfernung \\
     Verschiebung & $\pm 10$~\%    & Schild nicht in der Bildmitte \\
     Helligkeit   & $\pm 0{,}2$    & Unterschiedliche Beleuchtung \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Die Parameter sind klein gewählt: Die maximale Verschiebung von 10~\% liegt
-unterhalb des Randes um das Schild von etwa 12~\% der Bildkante, sodass das Schild in der Regel vollständig im
-Bild bleibt. Auf horizontales Spiegeln wird verzichtet, da es die Bedeutung mancher
-Schilder verändert, etwa bei Links- und Rechtskurve.
+Die Werte sind bewusst klein gewählt. In Abschnitt~\ref{sec:bildgroessen}
+wurde gezeigt, dass um jedes Schild ein Rand von etwa \SI{12}{\percent}
+liegt. Deshalb wird das Bild höchstens um \SI{10}{\percent} verschoben,
+damit das Schild im Bild bleibt. Nur bei starkem Zoom kann es am Rand
+etwas abgeschnitten werden. Außerdem werden die Bilder nicht gespiegelt,
+weil sonst zum Beispiel aus einer Linkskurve eine Rechtskurve wird.
 
 Die Augmentation wirkt nur während des Trainings; Validierungs- und Testbilder bleiben unverändert.
 Abbildung~\ref{fig:augmentation} zeigt Beispiele.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.5\textwidth]{../notebooks/augmentation.png}
+  \includegraphics[width=0.5\textwidth]{../reports/figures/augmentation}
   \caption{Originalbild (oben links) und zufällig augmentierte Varianten.}
   \label{fig:augmentation}
 \end{figure}
@@ -127,7 +129,7 @@ In Kombination mit der Softmax-Ausgabe ist sie der Standard für Klassifikations
 
 Zusätzlich wird Early Stopping eingesetzt: Sinkt der Validierungsverlust fünf Epochen lang nicht weiter,
 wird das Training beendet und die Gewichte der besten Epoche werden wiederhergestellt.
-Das Training läuft maximal 50 Epochen und endet hier nach etwa 25 Epochen.
+Das Training läuft maximal 50 Epochen und endet hier nach 32 Epochen.
 
 \subsection{Ergebnisse}
 \label{sec:cnn-ergebnisse}
@@ -136,24 +138,26 @@ Abbildung~\ref{fig:trainingsverlauf} zeigt den Trainingsverlauf. In den
 ersten Epochen lernt das Modell schnell, danach werden die Verbesserungen
 kleiner. Die Validierungsgenauigkeit liegt dabei über der
 Trainingsgenauigkeit, da Dropout und Augmentation nur beim Training aktiv
-sind. Ab etwa Epoche~20 steigt der Validierungsverlust wieder leicht an,
-woraufhin Early Stopping das Training beendet. Die beste
-Validierungsgenauigkeit liegt bei etwa \SI{94}{\percent}.
+sind. Ab etwa Epoche~15 verlaufen beide Kurven nahezu gleich, eine
+deutliche Überanpassung ist nicht zu erkennen. Da der Validierungsverlust
+nach Epoche~27 nicht weiter sinkt, beendet Early Stopping das Training.
+Die beste Validierungsgenauigkeit liegt bei etwa \SI{95}{\percent}.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{../notebooks/validatio.pdf}
+  \includegraphics[width=\textwidth]{../reports/figures/validatio}
   \caption{Verlust und Genauigkeit während des Trainings}
   \label{fig:trainingsverlauf}
 \end{figure}
 
-Auf dem Testset erreicht das Modell eine Accuracy von \SI{92,7}{\percent} und einen Macro-F1-Score von 0,90. Der etwas
-niedrigere Wert ist zu erwarten, da das Testset nur unbekannte Schilder enthält. Weil die Klassen ungleich verteilt sind,
-wird zusätzlich der Macro-F1-Score angegeben, der jede Klasse gleich gewichtet.
+Auf dem Testset erreicht das Modell eine Accuracy von \SI{94,5}{\percent}
+und einen Macro-F1-Score von 0,92. Das liegt nur knapp unter der
+Validierungsgenauigkeit von \SI{95}{\percent}. Das Modell funktioniert
+also auch auf neuen Daten gut.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{../notebooks/f1_pro_klasse.pdf}
+  \includegraphics[width=\textwidth]{../reports/figures/f1_pro_klasse}
   \caption{F1-Score pro Klasse auf dem Testset}
   \label{fig:f1_klassen}
 \end{figure}
@@ -164,70 +168,84 @@ jedoch deutlich ab. Diese werden in Abschnitt~\ref{sec:fehleranalyse} genauer un
 \subsection{Fehleranalyse}
 \label{sec:fehleranalyse}
 
-Tabelle~\ref{tab:schwache_klassen} zeigt die fünf Klassen mit dem niedrigsten F1-Score.
-Auffällig ist, dass sechs der zehn schwächsten Klassen dreieckige Warnzeichen sind.
-Am schlechtesten schneidet die Klasse 27 (Fußgänger) mit einem F1-Score von 0,45 ab.
-Hier sind solwohl Precision als auch Recall niedrig.
+Tabelle~\ref{tab:schwache_klassen} zeigt die neun Klassen mit dem niedrigsten F1-Score.
+Auffällig ist, dass viele davon dreieckige Warnzeichen sind.
+Am schlechtesten schneidet die Klasse 27 (Fußgänger) mit einem F1-Score von 0,63 ab.
 
 \begin{table}[htbp]
   \centering
-  \caption{Die fünf Klassen mit dem niedrigsten F1-Score}
+  \caption{Die neun Klassen mit dem niedrigsten F1-Score}
   \label{tab:schwache_klassen}
   \begin{tabular}{llrrrr}
     \toprule
     ID & Klasse & Precision & Recall & F1 & Bilder \\
     \midrule
-    27 & Fußgänger              & 0,44 & 0,47 & 0,45 &  60 \\
-    29 & Radverkehr             & 0,57 & 0,84 & 0,68 &  90 \\
-    30 & Schnee- oder Eisglätte & 0,99 & 0,60 & 0,75 & 150 \\
-    24 & Verengte Fahrbahn      & 0,66 & 0,87 & 0,75 &  90 \\
-    21 & Doppelkurve            & 0,88 & 0,66 & 0,75 &  90 \\
+    27 & Fußgänger                  & 0,82 & 0,52 & 0,63 &  60 \\
+    30 & Schnee- oder Eisglätte     & 0,94 & 0,59 & 0,73 & 150 \\
+    21 & Doppelkurve                & 0,81 & 0,68 & 0,74 &  90 \\
+     0 & Tempo 20                   & 0,97 & 0,63 & 0,77 &  60 \\
+    22 & Unebene Fahrbahn           & 0,78 & 0,81 & 0,80 & 120 \\
+    29 & Radverkehr                 & 0,69 & 0,98 & 0,81 &  90 \\
+    20 & Gefährliche Kurve rechts   & 0,70 & 1,00 & 0,83 &  90 \\
+    24 & Fahrbahnverengung rechts   & 0,97 & 0,74 & 0,84 &  90 \\
+    39 & Links vorbei               & 0,96 & 0,84 & 0,90 &  90 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Welche Klassen miteinander verwechselt werden, zeigt die Fehlermatrix in
-Abbildung~\ref{fig:fehlermatrix}.
-
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth]{../notebooks/confusion_matrix_fehler.pdf}
+  \includegraphics[width=0.8\textwidth]{../reports/figures/confusion_matrix_fehler}
   \caption{Fehlermatrix}
   \label{fig:fehlermatrix}
 \end{figure}
 
-Die meisten Fehler lassen sich zwei Gruppen zuordnen:
-
-\begin{itemize}
-  \item \textbf{Geschwindigkeitsbegrenzungen:} Zum Beispiel wird
-        \SI{50}{km/h} 55-mal als \SI{30}{km/h} erkannt, \SI{80}{km/h}
-        36-mal als \SI{60}{km/h} und \SI{100}{km/h} 35-mal als
-        \SI{120}{km/h}. Diese Schilder unterscheiden sich nur in den
-        Ziffern.
-  \item \textbf{Warnzeichen:} Fußgänger wird 30-mal als
-        \enquote{Vorfahrt} erkannt, Doppelkurve 30-mal als
-        \enquote{Allgemeine Gefahrstelle}. Diese Schilder haben dieselbe
-        Form und Farbe und unterscheiden sich nur im kleinen Symbol.
-\end{itemize}
-
-Eine Ausnahme ist die Verwechslung von \enquote{Einfahrt verboten} mit
-\enquote{Stop} (42-mal). Beide Schilder sind rot mit einem weißen Element
-in der Mitte.
-
-Abbildung~\ref{fig:fehlbeispiele} zeigt Beispiele falsch klassifizierter
-Bilder. Viele davon sind dunkel, unscharf oder sehr klein, sodass Ziffern
-und Symbole bei $32 \times 32$~Pixeln kaum noch zu erkennen sind.
+Welche Klassen miteinander verwechselt werden, zeigt die Fehlermatrix in
+Abbildung~\ref{fig:fehlermatrix}. Dort sind nur die falschen Vorhersagen
+dargestellt. Die Fehler sammeln sich in Blöcken innerhalb derselben
+Schildgruppe: bei den Geschwindigkeitsschildern (Klassen 0-8), den
+Warnzeichen (18-31) und den blauen Gebotszeichen (33-40).
+Verwechslungen zwischen den Gruppen sind dagegen selten. Das Modell
+erkennt Form und Farbe also zuverlässig und verwechselt vor allem Details
+wie Ziffern und Symbole.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{../notebooks/fehlklassifikationen_top.png}
+  \includegraphics[width=\textwidth]{../reports/figures/fehlklassifikationen_top}
   \caption{Beispiele falsch klassifizierter Bilder}
   \label{fig:fehlbeispiele}
 \end{figure}
 
-Insgesamt entstehen die Fehler vor allem durch ähnlich aussehende Klassen
-und die geringe Auflösung. Die Datenmenge allein erklärt sie nicht: Klasse
-19 hat nur sieben Tracks und erreicht trotzdem einen F1-Score von 1,00.
-Klasse~5 (\SI{80}{km/h}) hat dagegen viele Bilder, kommt aber nur auf
-0,85, weil sie leicht mit anderen Geschwindigkeitsschildern verwechselt
-wird.
+Innerhalb einer Gruppe haben die Schilder dieselbe Form und Farbe und
+unterscheiden sich nur durch Ziffern oder Symbole. Bei
+$32 \times 32$~Pixeln bestehen diese Details nur aus wenigen Pixeln. Bei
+dunklen oder unscharfen Bildern sind sie kaum noch zu erkennen
+(Abbildung~\ref{fig:fehlbeispiele}), sodass die Klassen leicht verwechselt
+werden.
+
+Bei \SI{20}{km/h} kommt die ungleiche Verteilung hinzu: Die Klasse hat
+nur 210 Trainingsbilder und wird meist als \SI{30}{km/h} erkannt, eine
+der größten Klassen mit \num{2220} Bildern. Wenige Daten allein führen
+aber nicht zu Fehlern: Klasse~19 (Bend left) hat ebenfalls nur 210 Bilder
+und wird trotzdem sicher erkannt, da sie sich deutlich von anderen
+Klassen unterscheidet.
+
+Das Modell muss immer eine der 43 Klassen wählen. Eine eigene Antwort
+\enquote{unsicher} gibt es nicht. Unsicherheit zeigt sich nur indirekt
+über eine niedrigere Konfidenz. Im Training lernt das Modell jedoch,
+möglichst sicher zu sein: Die Kreuzentropie wird erst dann null, wenn
+die richtige Klasse \SI{100}{\percent} erhält. Die Softmax erreicht
+diesen Wert aber nie ganz. Deshalb geht das Training immer weiter in
+diese Richtung, und die Ausgaben $z_k$ der Klassen liegen immer weiter
+auseinander~\cite[Abschn.~7.5.1]{goodfellow2016}. Die Softmax verstärkt
+diese Unterschiede zusätzlich, da sie eine Exponentialfunktion verwendet.
+Deshalb ist die Konfidenz oft sehr hoch, bei einem Teil der falschen
+Vorhersagen sogar über 0,9.
+
+Abhilfe kann Label Smoothing schaffen~\cite[Abschn.~7.5.1]{goodfellow2016}.
+Dabei wird das Modell nicht auf \SI{100}{\percent} für die richtige
+Klasse trainiert, sondern zum Beispiel auf \SI{90}{\percent}. Die übrigen
+\SI{10}{\percent} werden auf die anderen Klassen verteilt. Da das Ziel
+nun erreichbar ist, hört das Training auf, die Konfidenz immer weiter zu
+erhöhen. Das Modell wird dadurch weniger übermäßig sicher und gibt bei
+schwierigen Bildern eher eine niedrigere Konfidenz aus.

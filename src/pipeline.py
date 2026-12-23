@@ -10,6 +10,8 @@ annotated image with bounding boxes and the final classification labels.
 """
 
 from pathlib import Path
+import time
+import onnx  # must be imported before torch/ultralytics to avoid ml_dtypes numpy-compat error
 import cv2
 import numpy as np
 import pandas as pd
@@ -65,6 +67,7 @@ def preprocess_for_classifier(image_crop, img_size=32):
         return None
 
     try:
+        image_crop = cv2.cvtColor(image_crop, cv2.COLOR_BGR2RGB)
         interp = cv2.INTER_AREA if image_crop.shape[0] > image_crop.shape[1] else cv2.INTER_LINEAR
         resized_crop = cv2.resize(image_crop, (img_size, img_size), interpolation=interp)
         normalized_crop = resized_crop / 255.0
@@ -101,6 +104,7 @@ def run_pipeline(img, detector, classifier, class_names):
     if img is None:
         print("❌ ERROR: Received a None image.")
         return None, []
+    t_start = time.perf_counter()
     print(f"--- Starting Pipeline on an image of shape: {img.shape} ---")
     output_image = img.copy()
     findings = []
@@ -109,35 +113,23 @@ def run_pipeline(img, detector, classifier, class_names):
     detected_boxes = results[0].boxes
     print(f"✅ Found {len(detected_boxes)} potential signs.")
 
-    #TODO: remove later. Fallback: if YOLO finds nothing, treat the whole image as the sign
-    if len(detected_boxes) == 0:
-        print("⚠️ No signs detected. Classifying the entire image as a sign.")
-        preprocessed = preprocess_for_classifier(img)
-        if preprocessed is not None:
-            probabilities = classifier.predict(preprocessed, verbose=0)
-            final_class_id = np.argmax(probabilities)
-            prediction_confidence = probabilities[0, final_class_id]
-            final_class_name = class_names.get(final_class_id, "Unknown")
-            print(f"    ✅ Class ID: {final_class_id} | Name: '{final_class_name}' | Confidence: {prediction_confidence:.2%}")
-            findings.append({"name": final_class_name, "confidence": float(prediction_confidence)})
-            h, w = img.shape[:2]
-            label = f"{final_class_name} {prediction_confidence:.0%}"
-            display = cv2.resize(output_image, (max(w, 300), max(h, 100)))
-            cv2.rectangle(display, (0, 0), (display.shape[1], display.shape[0]), (0, 255, 0), 2)
-            cv2.putText(display, label, (5, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
-            return display, findings
-        return output_image, findings
-
     valid_boxes = []
     batch_crops = []
 
+    h_img, w_img = img.shape[:2]
     for i, box in enumerate(detected_boxes):
         x1, y1, x2, y2 = map(int, box.xyxy[0])
         print(f"\n  - Processing Detection #{i + 1}: ({x1}, {y1}, {x2}, {y2})")
         if not (y1 < y2 and x1 < x2):
             print("    Warning: Invalid bounding box, skipping.")
             continue
-        preprocessed_crop = preprocess_for_classifier(img[y1:y2, x1:x2])
+        pad_x = int((x2 - x1) * 0.15)
+        pad_y = int((y2 - y1) * 0.15)
+        cx1 = max(x1 - pad_x, 0)
+        cy1 = max(y1 - pad_y, 0)
+        cx2 = min(x2 + pad_x, w_img)
+        cy2 = min(y2 + pad_y, h_img)
+        preprocessed_crop = preprocess_for_classifier(img[cy1:cy2, cx1:cx2])
         if preprocessed_crop is not None:
             valid_boxes.append((x1, y1, x2, y2))
             batch_crops.append(preprocessed_crop[0])
@@ -150,17 +142,25 @@ def run_pipeline(img, detector, classifier, class_names):
         font = cv2.FONT_HERSHEY_SIMPLEX
         font_scale = 0.6
         thickness = 2
-        box_color = (0, 255, 0)
-        font_color = (255, 255, 255)
 
         for (x1, y1, x2, y2), probs in zip(valid_boxes, all_probs):
             final_class_id = int(np.argmax(probs))
             prediction_confidence = float(probs[final_class_id])
+            uncertain = prediction_confidence < 0.8
             final_class_name = class_names.get(final_class_id, "Unknown")
-            findings.append({"name": final_class_name, "confidence": prediction_confidence})
-            print(f"    '{final_class_name}' ({prediction_confidence:.2%})")
 
-            label = f"{final_class_name} {prediction_confidence:.0%}"
+            if uncertain:
+                print(f"    ⚠️ Low CNN confidence ({prediction_confidence:.2%}), marking as unsicher.")
+                label = f"unsicher? {final_class_name} {prediction_confidence:.1%}"
+                box_color = (0, 165, 255)   # orange
+                font_color = (0, 0, 0)
+            else:
+                findings.append({"name": final_class_name, "confidence": prediction_confidence})
+                print(f"    '{final_class_name}' ({prediction_confidence:.2%})")
+                label = f"{final_class_name} {prediction_confidence:.1%}"
+                box_color = (0, 255, 0)     # green
+                font_color = (0, 0, 0)
+
             (text_width, text_height), baseline = cv2.getTextSize(label, font, font_scale, thickness)
             label_bg_y2 = y1 - baseline
             label_bg_y1 = max(label_bg_y2 - text_height - 10, 0)
@@ -169,6 +169,15 @@ def run_pipeline(img, detector, classifier, class_names):
             cv2.rectangle(output_image, (x1, label_bg_y1), (x1 + text_width, label_bg_y2), box_color, cv2.FILLED)
             cv2.putText(output_image, label, (x1, y1 - 5), font, font_scale, font_color, 1)
 
-    print("Pipeline finished.")
+    elapsed_ms = (time.perf_counter() - t_start) * 1000
+    print(f"Pipeline finished in {elapsed_ms:.0f} ms.")
+
+    # Overlay processing time (top-left corner)
+    time_label = f"{elapsed_ms:.0f} ms"
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    (tw, th), bl = cv2.getTextSize(time_label, font, 0.8, 2)
+    cv2.rectangle(output_image, (5, 5), (5 + tw + 6, 5 + th + bl + 6), (0, 0, 0), cv2.FILLED)
+    cv2.putText(output_image, time_label, (8, 5 + th + 2), font, 0.8, (255, 255, 255), 2)
+
     cv2.destroyAllWindows()
     return output_image, findings

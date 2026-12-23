@@ -9,8 +9,8 @@ import yaml
 from pipeline import run_pipeline, load_models
 
 st.set_page_config(
-    page_title="Traffic Sign Recognition",
-    page_icon="🚦", # You can use emojis as icons!
+    page_title="Verkehrszeichenerkennung",
+    page_icon="🚦",
     layout="centered",
     initial_sidebar_state="auto"
 )
@@ -23,7 +23,7 @@ def get_models_and_names():
     This function will only be run once, on the first app load.
     """
     PROJECT_ROOT = Path(__file__).resolve().parents[1]
-    DETECTOR_PATH = PROJECT_ROOT / "src/runs/detect/train-2/weights/best.pt"
+    DETECTOR_PATH = PROJECT_ROOT / "src/models/best.onnx"
     CLASSIFIER_PATH = PROJECT_ROOT / "src/models/traffic_sign_classifier.keras"
     CLASS_NAMES_PATH = PROJECT_ROOT / "gtsrb_dataset.yaml"
     try:
@@ -36,29 +36,33 @@ def get_models_and_names():
     return detector, classifier, sign_names
 
 yolo_detector, cnn_classifier, sign_names = get_models_and_names()
-st.sidebar.title("Configuration")
+
+st.sidebar.title("Einstellungen")
 app_mode = st.sidebar.radio(
-    "Choose the processing mode:",
-    ["Image", "Video"]
+    "Verarbeitungsmodus wählen:",
+    ["Bild", "Video"]
 )
 st.sidebar.markdown("---")
-st.title("🚦 Traffic Sign Detection and Recognition")
+st.sidebar.header("Übersicht: 43 Klassen")
+st.sidebar.image(str(Path(__file__).parent / "43klasse.png"), use_column_width=True)
+
+st.title("🚦 Verkehrszeichenerkennung")
 
 st.write(
-    "Welcome! This application uses a two-stage deep learning pipeline "
-    "to detect and classify traffic signs in an image."
+    "Diese Anwendung nutzt eine zweistufige Deep-Learning-Pipeline, "
+    "um Verkehrszeichen in Bildern zu erkennen und zu klassifizieren."
 )
 st.write(
-    "Upload an image of a road scene, and the system will draw bounding "
-    "boxes around any detected signs and label them with their classification."
+    "Laden Sie ein Straßenbild hoch. Das System zeichnet Begrenzungsrahmen "
+    "um erkannte Zeichen und beschriftet sie mit der Klassifikation."
 )
 st.markdown("---")
-if app_mode == "Image":
-    st.header("Process a Single Image")
+if app_mode == "Bild":
+    st.header("Einzelbild verarbeiten")
 
     uploaded_image_file = st.file_uploader(
-        "Choose an image of a road scene",
-        type=["jpg", "png", "jpeg","ppm"]
+        "Straßenbild auswählen",
+        type=["jpg", "png", "jpeg", "ppm"]
     )
 
     if uploaded_image_file is not None:
@@ -66,73 +70,78 @@ if app_mode == "Image":
 
         col1, col2 = st.columns(2)
         with col1:
-            st.image(pil_image, caption="Your Uploaded Image", use_column_width=True)
+            st.image(pil_image, caption="Hochgeladenes Bild", use_column_width=True)
 
         with col2:
-            with st.spinner("🔍 Detecting and classifying signs..."):
+            with st.spinner("🔍 Zeichen werden erkannt und klassifiziert..."):
                 if yolo_detector and cnn_classifier and sign_names:
                     image_np_bgr = cv2.cvtColor(np.array(pil_image.convert('RGB')), cv2.COLOR_RGB2BGR)
                     annotated_image_bgr, _ = run_pipeline(image_np_bgr, yolo_detector, cnn_classifier, sign_names)
 
                     if annotated_image_bgr is not None:
                         annotated_image_rgb = cv2.cvtColor(annotated_image_bgr, cv2.COLOR_BGR2RGB)
-                        st.image(annotated_image_rgb, caption="Processed Image", use_column_width=True)
-                        st.success("Processing complete!")
+                        st.image(annotated_image_rgb, caption="Verarbeitetes Bild", use_column_width=True)
+                        st.success("Verarbeitung abgeschlossen!")
                     else:
-                        st.error("The processing pipeline failed.")
+                        st.error("Die Verarbeitungs-Pipeline ist fehlgeschlagen.")
                 else:
-                    st.error("Models are not loaded.")
+                    st.error("Modelle konnten nicht geladen werden.")
 
-# --- Video Processing Mode ---
+# --- Video-Verarbeitungsmodus ---
 elif app_mode == "Video":
-    st.header("Process a Video File")
+    st.header("Video verarbeiten")
 
     uploaded_video_file = st.file_uploader(
-        "Choose a video file",
+        "Videodatei auswählen",
         type=["mp4", "mov", "avi", "m4v"]
     )
 
     if uploaded_video_file is not None:
-        # Create a temporary file to save the uploaded video
-        tfile = tempfile.NamedTemporaryFile(delete=False)
+        suffix = Path(uploaded_video_file.name).suffix
+        tfile = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
         tfile.write(uploaded_video_file.read())
+        tfile.close()
 
-        # Display the uploaded video
         st.video(tfile.name)
 
-        if st.button("Process this Video"):
-            # Start processing
-            with st.spinner("Processing video... This may take a while depending on video length."):
+        PROCESS_EVERY_N_FRAMES = 5
 
-                # Open the video file for reading
-                cap = cv2.VideoCapture(tfile.name)
+        if st.button("Video verarbeiten"):
+            cap = cv2.VideoCapture(tfile.name)
 
-                # Get video properties
-                fourcc = cv2.VideoWriter_fourcc(*'mp4v')  # Codec
-                width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-                height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-                fps = int(cap.get(cv2.CAP_PROP_FPS))
+            fourcc = cv2.VideoWriter_fourcc(*'avc1')
+            width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            fps = int(cap.get(cv2.CAP_PROP_FPS))
+            total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
-                # Define the path for the output video
-                output_path = tempfile.NamedTemporaryFile(delete=False, suffix='.mp4').name
-                out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
+            output_path = tempfile.NamedTemporaryFile(delete=False, suffix='.mp4').name
+            out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
 
-                while cap.isOpened():
-                    ret, frame = cap.read()
-                    if not ret:
-                        break
+            progress_bar = st.progress(0, text="Video wird verarbeitet...")
+            frame_idx = 0
+            last_annotated = None
 
-                    # Process the frame using our pipeline
-                    annotated_frame, _ = run_pipeline(frame, yolo_detector, cnn_classifier, sign_names)
+            while cap.isOpened():
+                ret, frame = cap.read()
+                if not ret:
+                    break
 
-                    # Write the annotated frame to the output video
-                    out.write(annotated_frame)
+                if frame_idx % PROCESS_EVERY_N_FRAMES == 0 or last_annotated is None:
+                    last_annotated, _ = run_pipeline(frame, yolo_detector, cnn_classifier, sign_names)
 
-                # Release resources
-                cap.release()
-                out.release()
+                out.write(last_annotated)
+                frame_idx += 1
 
-                st.success("Video processing complete!")
+                if total_frames > 0:
+                    progress_bar.progress(
+                        min(frame_idx / total_frames, 1.0),
+                        text=f"Video wird verarbeitet... {frame_idx}/{total_frames} Frames"
+                    )
 
-                # Display the processed video
-                st.video(output_path)
+            cap.release()
+            out.release()
+            progress_bar.empty()
+
+            st.success("Videoverarbeitung abgeschlossen!")
+            st.video(output_path)

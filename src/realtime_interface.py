@@ -9,6 +9,7 @@ from a webcam or a video file. It performs the following steps in a loop:
 """
 
 from pathlib import Path
+import time
 import cv2
 import numpy as np
 import pandas as pd
@@ -64,6 +65,7 @@ def preprocess_for_classifier(image_crop, img_size=32):
         return None
 
     try:
+        image_crop = cv2.cvtColor(image_crop, cv2.COLOR_BGR2RGB)
         interp = cv2.INTER_AREA if image_crop.shape[0] > image_crop.shape[1] else cv2.INTER_LINEAR
         resized_crop = cv2.resize(image_crop, (img_size, img_size), interpolation=interp)
         normalized_crop = resized_crop / 255.0
@@ -88,53 +90,59 @@ def process_frame(frame, detector, classifier, class_names):
     Returns:
         The annotated frame as a NumPy array.
     """
+    t_start = time.perf_counter()
     output_frame = frame.copy()
 
     # 1. --- Detection Stage ---
     results = detector(frame, verbose=False)
     detected_boxes = results[0].boxes
 
+    h_img, w_img = frame.shape[:2]
     # 2. --- Loop Through Detections ---
     for box in detected_boxes:
-        # Extract coordinates for the bounding box.
         x1, y1, x2, y2 = map(int, box.xyxy[0])
 
-        # --- Cropping and Classification Stage ---
-        # Ensure the bounding box has a valid, non-zero area.
         if y1 < y2 and x1 < x2:
-            # Crop the detected sign from the original, clean frame.
-            sign_crop = frame[y1:y2, x1:x2]
+            # Expand box 15% on each side before cropping
+            pad_x = int((x2 - x1) * 0.15)
+            pad_y = int((y2 - y1) * 0.15)
+            cx1 = max(x1 - pad_x, 0)
+            cy1 = max(y1 - pad_y, 0)
+            cx2 = min(x2 + pad_x, w_img)
+            cy2 = min(y2 + pad_y, h_img)
 
-            # Preprocess the crop to match the CNN's input requirements.
-            preprocessed_crop = preprocess_for_classifier(sign_crop)
+            preprocessed_crop = preprocess_for_classifier(frame[cy1:cy2, cx1:cx2])
 
-            # Initialize a default name in case classification fails.
-            final_class_name = "Processing..."
-            prediction_confidence = 0
-
-            # If the crop was preprocessed successfully, classify it.
             if preprocessed_crop is not None:
                 probabilities = classifier.predict(preprocessed_crop, verbose=0)
                 final_class_id = np.argmax(probabilities)
                 prediction_confidence = probabilities[0, final_class_id]
 
-                # Look up the human-readable name for the predicted ID.
                 final_class_name = class_names.get(final_class_id, "Unknown")
+                uncertain = prediction_confidence < 0.8
 
-            # 3. --- Annotation Stage ---
-            label = f"{final_class_name} {prediction_confidence:.0%}"
-            box_color = (0, 255, 0)  # Green
-            font_color = (255, 255, 255)  # White
-            font = cv2.FONT_HERSHEY_SIMPLEX
+                # 3. --- Annotation Stage ---
+                if uncertain:
+                    label = f"unsicher? {final_class_name} {prediction_confidence:.1%}"
+                    box_color = (0, 165, 255)   # orange
+                else:
+                    label = f"{final_class_name} {prediction_confidence:.1%}"
+                    box_color = (0, 255, 0)     # green
+                font = cv2.FONT_HERSHEY_SIMPLEX
 
-            cv2.rectangle(output_frame, (x1, y1), (x2, y2), box_color, 2)
+                cv2.rectangle(output_frame, (x1, y1), (x2, y2), box_color, 2)
 
-            # Create a filled background for the text label for better readability.
-            (text_width, text_height), baseline = cv2.getTextSize(label, font, 0.6, 2)
-            label_bg_y1 = max(y1 - text_height - 10, 0)
-            cv2.rectangle(output_frame, (x1, label_bg_y1), (x1 + text_width, y1), box_color, cv2.FILLED)
+                (text_width, text_height), baseline = cv2.getTextSize(label, font, 0.6, 2)
+                label_bg_y1 = max(y1 - text_height - 10, 0)
+                cv2.rectangle(output_frame, (x1, label_bg_y1), (x1 + text_width, y1), box_color, cv2.FILLED)
+                cv2.putText(output_frame, label, (x1, y1 - 5), font, 0.6, (0, 0, 0), 1)
 
-            # Draw the final text label on the frame.
-            cv2.putText(output_frame, label, (x1, y1 - 5), font, 0.6, font_color, 1)
+    elapsed_ms = (time.perf_counter() - t_start) * 1000
+    time_label = f"{elapsed_ms:.0f} ms"
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    (tw, th), bl = cv2.getTextSize(time_label, font, 0.55, 1)
+    h_out = output_frame.shape[0]
+    cv2.rectangle(output_frame, (5, h_out - th - bl - 8), (5 + tw + 4, h_out - 4), (0, 0, 0), cv2.FILLED)
+    cv2.putText(output_frame, time_label, (7, h_out - bl - 6), font, 0.55, (255, 255, 255), 1)
 
     return output_frame

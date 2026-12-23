@@ -1,19 +1,26 @@
 \section{Fazit}
 \label{sec:fazit}
 
-% TODO: Nach Abschluss aller Experimente ausfüllen.
-
-In dieser Arbeit wurde ein zweistufiges System zur Erkennung von Verkehrszeichen
-entwickelt. Im ersten Schritt lokalisiert ein YOLOv11-Detektor, trainiert auf dem
-GTSDB-Datensatz, Verkehrszeichen in Straßenszenen. Im zweiten Schritt klassifiziert
-ein CNN, trainiert auf dem GTSRB-Datensatz, die erkannten Ausschnitte einer von
-43 Klassen.
-
-% Stärken und Schwächen des Systems:
-% - CNN erreicht XX,X\,\% Accuracy auf dem GTSRB-Testset
-% - YOLO erreicht mAP@0.5 von XX,X\,\% auf dem GTSDB-Validierungsset
-% - Schwäche: bei kleinen oder stark verdeckten Zeichen ...
+In dieser Arbeit wurde ein System entwickelt, das Verkehrszeichen in
+Bildern und Videos findet und erkennt. Die Datenanalyse lieferte wichtige
+Grundlagen, etwa die Aufteilung nach Tracks und den Rand um die Schilder.
+Das CNN erreicht auf dem Testset eine Accuracy von \SI{94,5}{\percent}
+und einen Macro-F1-Score von 0,92. Fehler entstehen vor allem zwischen
+ähnlichen Schildern, etwa bei Geschwindigkeitsbegrenzungen. Zusammen mit
+YOLO funktioniert die Webanwendung bei Tageslicht zuverlässig. Grenzen
+zeigen sich bei weit entfernten Schildern und bei Schildern
+außerhalb der 43 Klassen.
 
 \subsection*{Ausblick}
 
-Für zukünftige Arbeiten bieten sich folgende Erweiterungen an:
+Mehrere Erweiterungen könnten das System verbessern:
+
+\begin{itemize}
+  \item \textbf{Konfidenz:} Mit Label Smoothing könnte das Modell weniger
+        übermäßig sichere Vorhersagen machen. Unsichere Ergebnisse ließen
+        sich dann besser erkennen.
+  \item \textbf{Unbekannte Schilder:} Das Modell ordnet jedes Schild einer
+        der 43 Klassen zu, auch wenn es nicht dazugehört. Eine zusätzliche
+        Klasse \enquote{Sonstiges} würde es ermöglichen, solche Schilder
+        als unbekannt zu erkennen, statt sie falsch zuzuordnen.
+\end{itemize}
