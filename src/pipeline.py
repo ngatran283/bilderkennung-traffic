@@ -172,12 +172,17 @@ def run_pipeline(img, detector, classifier, class_names):
     elapsed_ms = (time.perf_counter() - t_start) * 1000
     print(f"Pipeline finished in {elapsed_ms:.0f} ms.")
 
-    # Overlay processing time (top-left corner)
+    # Overlay processing time (bottom-right corner)
     time_label = f"{elapsed_ms:.0f} ms"
     font = cv2.FONT_HERSHEY_SIMPLEX
     (tw, th), bl = cv2.getTextSize(time_label, font, 0.8, 2)
-    cv2.rectangle(output_image, (5, 5), (5 + tw + 6, 5 + th + bl + 6), (0, 0, 0), cv2.FILLED)
-    cv2.putText(output_image, time_label, (8, 5 + th + 2), font, 0.8, (255, 255, 255), 2)
+    h_img, w_img = output_image.shape[:2]
+    rx1 = w_img - tw - 11
+    ry1 = h_img - th - bl - 11
+    rx2 = w_img - 5
+    ry2 = h_img - 5
+    cv2.rectangle(output_image, (rx1, ry1), (rx2, ry2), (0, 0, 0), cv2.FILLED)
+    cv2.putText(output_image, time_label, (rx1 + 3, ry2 - bl - 3), font, 0.8, (255, 255, 255), 2)
 
     cv2.destroyAllWindows()
     return output_image, findings
