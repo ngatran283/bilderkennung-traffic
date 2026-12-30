@@ -19,53 +19,9 @@ cd traffic-sign-recognition
 ```bash
 pip install -r requirements.txt
 ```
-
-### 3. Datensatz herunterladen
-
-Der Datensatz ist **nicht** im Repository enthalten (zu groß).
-Manuell herunterladen von Kaggle:
-
-👉 https://www.kaggle.com/datasets/meowmeowmeowmeowmeow/gtsrb-german-traffic-sign
-
-Nach dem Download die Ordnerstruktur wie folgt anlegen:
-
-```
-traffic-sign-recognition/
-└── data/
-    ├── Train/
-    │   ├── 0/
-    │   ├── 1/
-    │   └── ... (43 Klassen)
-    ├── Test/
-    │   ├── 00000.png
-    │   └── ...
-    ├── Train.csv
-    ├── Test.csv
-    └── Meta.csv
-```
-
----
-
-## Projektstruktur
-
-```
-traffic-sign-recognition/
-├── data/               # Datensatz (nicht im Git)
-├── notebooks/
-│   └── 1-EDA.ipynb     # Explorative Datenanalyse
-├── src/
-│   └── data/
-│       └── data_loader.py
-├── requirements.txt
-└── README.md
-```
-
----
-
-## Ausführen
-
-### EDA Notebook starten
+### 3. Pipeline
 
 ```bash
-jupyter notebook notebooks/1-EDA.ipynb
+streamlit run app.py
 ```
+

@@ -3,10 +3,7 @@ End-to-End Inference Pipeline for Traffic Sign Recognition.
 
 This script orchestrates a two-stage process:
 1. Detection: A fine-tuned YOLO model detects traffic signs in an image.
-2. Classification: A custom-trained CNN classifies the cropped sign images.
-
-The script loads both models, processes an input image, and produces an
-annotated image with bounding boxes and the final classification labels.
+2. Classification: A trained CNN classifies the cropped sign images.
 """
 
 from pathlib import Path
@@ -83,7 +80,7 @@ def run_pipeline(img, detector, classifier, class_names):
     Runs the full detection and classification pipeline on a single image.
 
     Steps:
-        1. YOLOv8 detects all traffic signs (conf >= 0.5).
+        1. YOLO detects all traffic signs (conf >= 0.5).
         2. All valid crops are preprocessed and batched together.
         3. A single CNN forward pass classifies all crops at once.
         4. Results are annotated onto the output image.
@@ -108,7 +105,7 @@ def run_pipeline(img, detector, classifier, class_names):
     print(f"--- Starting Pipeline on an image of shape: {img.shape} ---")
     output_image = img.copy()
     findings = []
-    print("🔎 Step 1: Detecting signs with YOLOv8...")
+    print("🔎 Step 1: Detecting signs with YOLO...")
     results = detector(img, verbose=False, conf=0.5)
     detected_boxes = results[0].boxes
     print(f"✅ Found {len(detected_boxes)} potential signs.")
@@ -134,7 +131,6 @@ def run_pipeline(img, detector, classifier, class_names):
             valid_boxes.append((x1, y1, x2, y2))
             batch_crops.append(preprocessed_crop[0])
 
-    # Single CNN call for all crops at once
     if valid_boxes:
         print(f"Classifying {len(valid_boxes)} crop(s) in one batch...")
         all_probs = classifier.predict(np.stack(batch_crops, axis=0), verbose=0)
@@ -167,12 +163,11 @@ def run_pipeline(img, detector, classifier, class_names):
 
             cv2.rectangle(output_image, (x1, y1), (x2, y2), box_color, thickness)
             cv2.rectangle(output_image, (x1, label_bg_y1), (x1 + text_width, label_bg_y2), box_color, cv2.FILLED)
-            cv2.putText(output_image, label, (x1, y1 - 5), font, font_scale, font_color, 1)
+            cv2.putText(output_image, label, (x1, label_bg_y2), font, font_scale, font_color, 1)
 
     elapsed_ms = (time.perf_counter() - t_start) * 1000
     print(f"Pipeline finished in {elapsed_ms:.0f} ms.")
 
-    # Overlay processing time (bottom-right corner)
     time_label = f"{elapsed_ms:.0f} ms"
     font = cv2.FONT_HERSHEY_SIMPLEX
     (tw, th), bl = cv2.getTextSize(time_label, font, 0.8, 2)
