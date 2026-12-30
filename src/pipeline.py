@@ -6,13 +6,9 @@ This script orchestrates a two-stage process:
 2. Classification: A trained CNN classifies the cropped sign images.
 """
 
-from pathlib import Path
 import time
-import onnx  # must be imported before torch/ultralytics to avoid ml_dtypes numpy-compat error
 import cv2
 import numpy as np
-import pandas as pd
-import yaml
 from ultralytics import YOLO
 from tensorflow.keras.models import load_model
 
