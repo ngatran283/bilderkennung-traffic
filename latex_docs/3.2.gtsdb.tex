@@ -1,15 +1,15 @@
 \subsection{GTSDB -- German Traffic Sign Detection Benchmark}
 \label{sec:gtsdb}
 
-Für das Training des YOLO-Detektors wird der \textit{German Traffic Sign Detection Benchmark}
-(GTSDB) verwendet. Im Gegensatz zum GTSRB enthält der GTSDB keine
+Für das Training des YOLO-Detektors wird German Traffic Sign Detection Benchmark
+(GTSDB) ~\cite{houben2013detection} verwendet. Im Gegensatz zum GTSRB enthält der GTSDB keine
 vorgeschnittenen Einzelbilder, sondern vollständige Straßenszenen, in denen Verkehrszeichen
 als kleine Objekte innerhalb eines größeren Bildausschnitts vorkommen. Damit eignet er sich
 direkt für die Aufgabe der Objekterkennung.
 
 Der Datensatz umfasst \num{900} Bilder der Auflösung $1360 \times 800$ Pixel, die in ein
 Trainingsset mit \num{600} und ein Testset mit \num{300} Bildern aufgeteilt sind. Die
-Annotationen liegen als \texttt{gt.txt} vor und enthalten je Zeile den Bildpfad, die
+Annotationen liegen als \texttt{gt.txt} vor und enthalten je Zeile den Bildpfad, die absoluten
 Pixelkoordinaten der Bounding Box sowie die Klassen-ID. Tabelle~\ref{tab:gtsdb-annotation}
 zeigt den Aufbau.
 
@@ -29,7 +29,77 @@ zeigt den Aufbau.
   \end{tabular}
 \end{table}
 
-Da der GTSDB dieselben 43 Klassen wie der GTSRB verwendet, können beide Datensätze
-nahtlos in der zweistufigen Pipeline kombiniert werden: Der GTSDB trainiert den Detektor,
-der die Position eines Zeichens im Bild bestimmt, während der GTSRB den Klassifikator
-trainiert, der den zugeschnittenen Bereich einer Klasse zuordnet.
+\subsection*{Klassengruppierungen}
+GTSDB und GTSRB verwenden die selben 43 Klassenlabels. Für die GTSDB werden zudem Klassengruppierungen vorgeschlagen,
+die Schilder basierend auf Kategorien labeln. Die Gruppierung der offiziellen Dokumentation ~\cite{houben_gtsb} ist
+Tabelle~\ref{tab:gtsdb-sign-category} zu entnehmen. Nicht alle 43 Klassenlabels werden kategorisiert. 
+
+\begin{table}[htbp]
+  \centering
+  \caption{Gruppierung der Klassen nach Houben}
+  \label{tab:gtsdb-sign-category}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Sign category} & \textbf{Zugeordnete Klassen} \\
+    \midrule
+    \texttt{Prohibitory}   & 0,1,2,3,4,5,7,8,9,10,15,16 \\
+    \texttt{Mandatory}     & 33,34,35,36,37,38,39,40 \\
+    \texttt{Danger}     & 11,18,19,20,21,22,23,24,25,26,27,28,29,30,31 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\pagebreak
+
+Da die nicht gruppierten Straßenschilder erhebliche visuelle Unterschiede aufweisen, wurden die Kategorien 
+erweitert. Die Aufteilung der nicht in Tabelle~\ref{tab:gtsdb-sign-category} genannten Klassen ist 
+Tabelle~\ref{tab:gtsdb-sign-category-addon} zu entnehmen. Die Kategorie 'Prohibitory Removed' umfasst 
+Schilder mit aufgehobenen Verkehrsgeboten, die visuell über einen weißen Hintergrund, graue Linien und ein
+optionales Piktogramm definiert sind. Die Straßenzeichen 'Stop', 'Vorfahrt', 'Vorfahrt Gewähren' und 
+'Einfahrt Verboten' sind visuell distinktiv und werden daher nicht kategorisiert.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Erweiterte Gruppierung der Klassen}
+  \label{tab:gtsdb-sign-category-addon}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Sign category} & \textbf{Zugeordnete Klassen} \\
+    \midrule
+    \texttt{Prohibitory Removed}   & 6, 32, 41, 42 \\
+    \texttt{<ClassId>}     & 12, 13, 14, 17 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection*{Klassenverteilung}
+\label{sec:gtsdb-klassenverteilung}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{../reports/figures/gtsdb_category_distrib.png}
+  \caption{Klassenverteilung für GTSDB}
+  \label{fig:bildgroessen}
+\end{figure}
+
+\subsection*{Sample nach Kategorie}
+\label{sec:gtsdb-img-sample}
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.9\textheight]{../reports/figures/gtsdb_examples.png}
+  \caption{Klassenverteilung für GTSDB}
+  \label{fig:bildgroessen}
+\end{figure}
+
+Wie die Beispielbilder zeigen, können GTSDB Bilder mehrere Straßenschilder abbilden. Straßenschilder sind an 
+verschiedenen Positionen in unterschiedlichen Größen mit variierender Lichtqualität abgebildet.
+Gerade die Beispielbildern für das 'No Entry' Schild zeigen mögliche perspektivische Verzerrungen. 
+
+\subsection*{Schlussfolgerungen}
+Eine zu enge Anordnung der Schilder ist nicht gesetzlich nicht erlaubt~\cite{vwvstvo2001}. Daher sind stärkere
+Überschneidungen der Schilder nicht zu erwarten.
+
+Das YOLO-Modell wird mit den erweiterten Klassengruppierungen trainiert, da die Verwendung der einfachen
+Klassenkategorien zu viel Varianz in der Kategorie 'Other' und die Grundklassen zu geringe Konfidenzen bei 
+der Detektion aufweisen.  
+
+
